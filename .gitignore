@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data (may contain personal info)
+backend/data/records.json
+backend/public/uploads/
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Android / IDE
+android/.gradle/
+android/.idea/
+android/local.properties
+android/build/
+android/app/build/
+*.iml

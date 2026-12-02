@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFC Emergency - Self Service</title>
+<style>
+:root {
+  --bg: #f4f6f8;
+  --card: #ffffff;
+  --ink: #1f2937;
+  --muted: #6b7280;
+  --line: #d1d5db;
+  --accent: #2563eb;
+  --ok: #047857;
+  --err: #b91c1c;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 24px;
+}
+h1 { font-size: 1.6rem; margin: 0 0 16px; }
+h2 { font-size: 1rem; margin: 0 0 10px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.gate { max-width: 420px; margin: 60px auto; text-align: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field.full { grid-column: 1 / -1; }
+label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+input, select, textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  background: #ffffff;
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid rgba(37, 99, 235, 0.3);
+  border-color: var(--accent);
+}
+textarea { min-height: 64px; resize: vertical; }
+button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.secondary { background: #e5e7eb; color: var(--ink); }
+button:hover { filter: brightness(0.95); }
+.section-title {
+  font-size: 1rem;
+  margin: 20px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.section-title:first-child { margin-top: 0; }
+.actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.hint { font-size: 0.8rem; color: var(--muted); }
+.banner { padding: 10px 12px; border-radius: 8px; margin: 12px 0 0; }
+.banner.ok { background: #ecfdf5; color: var(--ok); }
+.banner.err { background: #fef2f2; color: var(--err); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+th, td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+th { background: #f9fafb; }
+.muted { color: var(--muted); font-size: 0.85rem; }
+.inline-check { display: flex; flex-direction: row; align-items: center; gap: 6px; font-weight: 500; }
+.inline-check input { width: auto; }
+.language-bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 12px; }
+.language-bar select { width: auto; }
+.view-link { margin-right: auto; color: var(--accent); font-weight: 600; text-decoration: none; }
+.qr-saved { text-align: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.qr-saved .qr { width: 160px; height: 160px; image-rendering: pixelated; }
+.qr-download { display: block; margin-top: 6px; color: var(--accent); font-size: 0.85rem; }
+.edit-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; background: #dbeafe; color: #1e40af; font-size: 0.9rem; }
+.edit-bar a { color: var(--accent); font-weight: 600; }
+.photo-preview { max-width: 160px; max-height: 120px; margin-top: 8px; border-radius: 8px; border: 1px solid var(--line); object-fit: cover; }
+</style>
+</head>
+<body>
+<div class="language-bar">
+<a href="/view.html" class="view-link" data-i18n="viewLink">View records</a>
+<label for="language" data-i18n="languageLabel">Language</label>
+<select id="language">
+<option value="en">English</option>
+<option value="es">Español</option>
+</select>
+</div>
+<h1 data-i18n="appTitle">NFC Emergency Self-Service</h1>
+<div id="gate" class="card gate">
+<h2 data-i18n="unlockTitle">Unlock the form</h2>
+<p class="muted" data-i18n="gateIntro">Enter the admin PIN provided by your administrator.</p>
+<div class="field">
+<label for="pinInput" data-i18n="adminPin">Admin PIN</label>
+<input id="pinInput" type="password" autocomplete="off">
+<label class="inline-check"><input id="showPin" type="checkbox"><span data-i18n="showPin">Show PIN</span></label>
+</div>
+<div class="actions" style="justify-content: center;">
+<button id="unlockBtn" data-i18n="unlockBtn">Unlock form</button>
+</div>
+<p id="gateStatus" class="banner" hidden></p>
+</div>
+<div id="content" style="display:none">
+<div id="editBar" class="edit-bar" hidden>
+<span id="editLabel"></span>
+<a href="/form.html" data-i18n="newRecord">Create new record</a>
+</div>
+<form id="recordForm" class="card">
+<h2 class="section-title" data-i18n="tagIdentity">Tag and identity</h2>
+<div class="grid">
+<div class="field">
+<label for="tagId" data-i18n="tagId">Tag ID *</label>
+<input id="tagId" required placeholder="04a1b2c3d4e5f6">
+<span class="hint" data-i18n="tagHint">Read the ID from the card or tag.</span>
+</div>
+<div class="field">
+<label for="type" data-i18n="type">Type *</label>
+<select id="type">
+<option value="person" data-i18n="person">Person</option>
+<option value="pet" data-i18n="pet">Pet</option>
+</select>
+</div>
+<div class="field full">
+<label for="name" data-i18n="name">Name *</label>
+<input id="name" required>
+</div>
+</div>
+<div id="personFields">
+<h2 class="section-title" data-i18n="personDetails">Person details</h2>
+<div class="grid">
+<div class="field">
+<label for="p_dateOfBirth" data-i18n="dateOfBirth">Date of birth</label>
+<input id="p_dateOfBirth" type="text" inputmode="numeric" data-i18n-placeholder="datePlaceholder" placeholder="DD-MM-YYYY" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}">
+</div>
+<div class="field">
+<label for="p_sex" data-i18n="sex">Sex</label>
+<select id="p_sex">
+<option value=""></option>
+<option data-i18n="female">Female</option>
+<option data-i18n="male">Male</option>
+<option data-i18n="other">Other</option>
+<option data-i18n="preferNot">Prefer not to say</option>
+</select>
+</div>
+<div class="field">
+<label for="p_primaryLanguage" data-i18n="primaryLanguage">Primary language</label>
+<input id="p_primaryLanguage">
+</div>
+<div class="field">
+<label for="p_bloodType" data-i18n="bloodType">Blood type</label>
+<select id="p_bloodType">
+<option value=""></option>
+<option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+<option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+<option data-i18n="unknown">Unknown</option>
+</select>
+</div>
+<div class="field full">
+<label for="p_allergies" data-i18n="allergies">Allergies</label>
+<textarea id="p_allergies" data-i18n-placeholder="allergiesPlaceholder" placeholder="Medications, food, environmental"></textarea>
+</div>
+<div class="field full">
+<label for="p_medications" data-i18n="medications">Current medications</label>
+<textarea id="p_medications"></textarea>
+</div>
+<div class="field full">
+<label for="p_conditions" data-i18n="conditions">Medical conditions</label>
+<textarea id="p_conditions"></textarea>
+</div>
+<div class="field">
+<label for="p_primaryDoctor" data-i18n="primaryDoctor">Primary doctor</label>
+<input id="p_primaryDoctor">
+</div>
+<div class="field">
+<label for="p_preferredHospital" data-i18n="preferredHospital">Preferred hospital</label>
+<input id="p_preferredHospital">
+</div>
+<div class="field">
+<label for="p_insurer" data-i18n="insurer">Health insurer</label>
+<input id="p_insurer">
+</div>
+<div class="field">
+<label for="p_policyNumber" data-i18n="policyMember">Policy / member ID</label>
+<input id="p_policyNumber">
+</div>
+<div class="field">
+<label for="p_advanceDirective" data-i18n="advanceDirective">Advance directive / DNR</label>
+<select id="p_advanceDirective">
+<option value=""></option>
+<option data-i18n="yes">Yes</option><option data-i18n="no">No</option><option data-i18n="unknown">Unknown</option>
+</select>
+</div>
+<div class="field">
+<label for="p_organDonor" data-i18n="organDonor">Organ donor</label>
+<select id="p_organDonor">
+<option value=""></option>
+<option data-i18n="yes">Yes</option><option data-i18n="no">No</option><option data-i18n="unknown">Unknown</option>
+</select>
+</div>
+<div class="field">
+<label for="p_backupContact" data-i18n="backupContact">Backup contact</label>
+<input id="p_backupContact" type="tel">
+</div>
+<div class="field">
+<label for="p_photo" data-i18n="photo">Photo</label>
+<input id="p_photo" type="file" accept="image/*">
+<input id="p_photoUrl" type="hidden">
+<img id="p_preview" class="photo-preview" alt="" hidden>
+</div>
+</div>
+</div>
+<div id="petFields" style="display:none">
+<h2 class="section-title" data-i18n="petDetails">Pet details</h2>
+<div class="grid">
+<div class="field">
+<label for="t_dateOfBirth" data-i18n="dateOfBirth">Date of birth</label>
+<input id="t_dateOfBirth" type="text" inputmode="numeric" data-i18n-placeholder="datePlaceholder" placeholder="DD-MM-YYYY" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}">
+</div>
+<div class="field">
+<label for="t_species" data-i18n="species">Species</label>
+<input id="t_species" data-i18n-placeholder="speciesPlaceholder" placeholder="Dog, cat, bird...">
+</div>
+<div class="field">
+<label for="t_breed" data-i18n="breed">Breed</label>
+<input id="t_breed">
+</div>
+<div class="field">
+<label for="t_sexNeutered" data-i18n="sexNeutered">Sex / neutered</label>
+<input id="t_sexNeutered">
+</div>
+<div class="field">
+<label for="t_microchipNumber" data-i18n="microchip">Microchip number</label>
+<input id="t_microchipNumber">
+</div>
+<div class="field">
+<label for="t_vetClinic" data-i18n="vetClinic">Vet clinic</label>
+<input id="t_vetClinic">
+</div>
+<div class="field">
+<label for="t_vetPhone" data-i18n="vetPhone">Vet phone</label>
+<input id="t_vetPhone" type="tel">
+</div>
+<div class="field">
+<label for="t_rabiesVaccination" data-i18n="rabies">Rabies vaccination</label>
+<input id="t_rabiesVaccination" data-i18n-placeholder="rabiesPlaceholder" placeholder="Current / due date">
+</div>
+<div class="field full">
+<label for="t_allergies" data-i18n="allergies">Allergies</label>
+<textarea id="t_allergies"></textarea>
+</div>
+<div class="field full">
+<label for="t_medications" data-i18n="petMedications">Medications</label>
+<textarea id="t_medications"></textarea>
+</div>
+<div class="field full">
+<label for="t_conditions" data-i18n="conditions">Medical conditions</label>
+<textarea id="t_conditions"></textarea>
+</div>
+<div class="field full">
+<label for="t_diet" data-i18n="diet">Diet</label>
+<textarea id="t_diet"></textarea>
+</div>
+<div class="field full">
+<label for="t_temperament" data-i18n="temperament">Temperament / handling notes</label>
+<textarea id="t_temperament"></textarea>
+</div>
+<div class="field">
+<label for="t_insurer" data-i18n="petInsurer">Pet insurer</label>
+<input id="t_insurer">
+</div>
+<div class="field">
+<label for="t_policyNumber" data-i18n="policyNumber">Policy number</label>
+<input id="t_policyNumber">
+</div>
+<div class="field">
+<label for="t_owner" data-i18n="owner">Owner</label>
+<input id="t_owner">
+</div>
+<div class="field">
+<label for="t_ownerPhone" data-i18n="ownerPhone">Owner phone</label>
+<input id="t_ownerPhone" type="tel">
+</div>
+<div class="field">
+<label for="t_backupContact" data-i18n="backupContact">Backup contact</label>
+<input id="t_backupContact" type="tel">
+</div>
+<div class="field">
+<label for="t_photo" data-i18n="photo">Photo</label>
+<input id="t_photo" type="file" accept="image/*">
+<input id="t_photoUrl" type="hidden">
+<img id="t_preview" class="photo-preview" alt="" hidden>
+</div>
+</div>
+</div>
+<h2 class="section-title" data-i18n="emergencyContacts">Emergency contacts</h2>
+<div class="grid">
+<div class="field">
+<label for="contact1Name" data-i18n="contactName">Contact name *</label>
+<input id="contact1Name" required>
+</div>
+<div class="field">
+<label for="contact1Phone" data-i18n="contactPhone">Phone number *</label>
+<input id="contact1Phone" type="tel" required placeholder="+15551234567">
+<span class="hint" data-i18n="emergencyHint">Called by the system after a scan is confirmed.</span>
+</div>
+<div class="field">
+<label for="contact2Name" data-i18n="contact2Name">Contact 2 name (optional)</label>
+<input id="contact2Name">
+</div>
+<div class="field">
+<label for="contact2Phone" data-i18n="contact2Phone">Contact 2 phone (optional)</label>
+<input id="contact2Phone" type="tel" placeholder="+15551234567">
+</div>
+</div>
+<div class="actions">
+<button type="submit" data-i18n="saveBtn">Save record</button>
+<button type="reset" class="secondary" id="resetBtn" data-i18n="clearBtn">Clear form</button>
+</div>
+<p id="status" class="banner" hidden></p>
+<div id="qrSaved" class="qr-saved" hidden>
+<h3 class="section-title" data-i18n="qrLabel">QR code</h3>
+<img id="savedQr" class="qr" alt="">
+<a id="savedQrDownload" class="qr-download" href="#" data-i18n="downloadQr">Download QR</a>
+</div>
+</form>
+<div class="card">
+<h2 class="section-title" data-i18n="existingRecords">Existing records</h2>
+<div class="table-wrap">
+<table id="recordsTable">
+<thead><tr><th data-i18n="thTagId">Tag ID</th><th data-i18n="thType">Type</th><th data-i18n="thName">Name</th><th data-i18n="thEmergency">Emergency contact</th><th data-i18n="thDetails">Details</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+<script>
+const translations = {
+  en: {
+    title: 'NFC Emergency - Self Service',
+    appTitle: 'NFC Emergency Self-Service',
+    languageLabel: 'Language',
+    viewLink: 'View records',
+    qrLabel: 'QR code',
+    downloadQr: 'Download QR',
+    editing: 'Editing record',
+    newRecord: 'Create new record',
+    unlockTitle: 'Unlock the form',
+    gateIntro: 'Enter the admin PIN provided by your administrator.',
+    adminPin: 'Admin PIN',
+    showPin: 'Show PIN',
+    unlockBtn: 'Unlock form',
+    tagIdentity: 'Tag and identity',
+    tagId: 'Tag ID *',
+    tagHint: 'Read the ID from the card or tag.',
+    type: 'Type *',
+    person: 'Person',
+    pet: 'Pet',
+    name: 'Name *',
+    personDetails: 'Person details',
+    dateOfBirth: 'Date of birth',
+    datePlaceholder: 'DD-MM-YYYY',
+    dateInvalid: 'Date must be DD-MM-YYYY',
+    sex: 'Sex',
+    female: 'Female',
+    male: 'Male',
+    other: 'Other',
+    preferNot: 'Prefer not to say',
+    primaryLanguage: 'Primary language',
+    bloodType: 'Blood type',
+    unknown: 'Unknown',
+    allergies: 'Allergies',
+    allergiesPlaceholder: 'Medications, food, environmental',
+    medications: 'Current medications',
+    conditions: 'Medical conditions',
+    primaryDoctor: 'Primary doctor',
+    preferredHospital: 'Preferred hospital',
+    insurer: 'Health insurer',
+    policyMember: 'Policy / member ID',
+    advanceDirective: 'Advance directive / DNR',
+    organDonor: 'Organ donor',
+    yes: 'Yes',
+    no: 'No',
+    backupContact: 'Backup contact',
+    photoUrl: 'Photo URL',
+    photo: 'Photo',
+    petDetails: 'Pet details',
+    species: 'Species',
+    speciesPlaceholder: 'Dog, cat, bird...',
+    breed: 'Breed',
+    sexNeutered: 'Sex / neutered',
+    microchip: 'Microchip number',
+    vetClinic: 'Vet clinic',
+    vetPhone: 'Vet phone',
+    rabies: 'Rabies vaccination',
+    rabiesPlaceholder: 'Current / due date',
+    petMedications: 'Medications',
+    diet: 'Diet',
+    temperament: 'Temperament / handling notes',
+    petInsurer: 'Pet insurer',
+    policyNumber: 'Policy number',
+    owner: 'Owner',
+    ownerPhone: 'Owner phone',
+    emergencyContact: 'Emergency contact *',
+    emergencyContacts: 'Emergency contacts',
+    contactName: 'Contact name *',
+    contactPhone: 'Phone number *',
+    contact2Name: 'Contact 2 name (optional)',
+    contact2Phone: 'Contact 2 phone (optional)',
+    contactNameRequired: 'Contact name is required',
+    contact2Invalid: 'Contact 2 needs a name and valid phone',
+    emergencyHint: 'Called by the system after a scan is confirmed.',
+    saveBtn: 'Save record',
+    clearBtn: 'Clear form',
+    existingRecords: 'Existing records',
+    thTagId: 'Tag ID',
+    thType: 'Type',
+    thName: 'Name',
+    thEmergency: 'Emergency contact',
+    thDetails: 'Details',
+    invalidPin: 'Invalid PIN',
+    errorPrefix: 'Error: ',
+    tagIdHex: 'Tag ID must be hexadecimal',
+    phoneInvalid: 'Emergency contact must be a phone number',
+    saved: 'Saved '
+  },
+  es: {
+    title: 'NFC Emergencias - Autoservicio',
+    appTitle: 'NFC Emergencias - Autoservicio',
+    languageLabel: 'Idioma',
+    viewLink: 'Ver registros',
+    qrLabel: 'Código QR',
+    downloadQr: 'Descargar QR',
+    editing: 'Editando registro',
+    newRecord: 'Crear nuevo registro',
+    unlockTitle: 'Desbloquear el formulario',
+    gateIntro: 'Ingrese el PIN de administrador proporcionado por su administrador.',
+    adminPin: 'PIN de administrador',
+    showPin: 'Mostrar PIN',
+    unlockBtn: 'Desbloquear formulario',
+    tagIdentity: 'Etiqueta e identidad',
+    tagId: 'ID de etiqueta *',
+    tagHint: 'Lea el ID de la tarjeta o etiqueta.',
+    type: 'Tipo *',
+    person: 'Persona',
+    pet: 'Mascota',
+    name: 'Nombre *',
+    personDetails: 'Datos de la persona',
+    dateOfBirth: 'Fecha de nacimiento',
+    datePlaceholder: 'DD-MM-YYYY',
+    dateInvalid: 'La fecha debe ser DD-MM-YYYY',
+    sex: 'Sexo',
+    female: 'Femenino',
+    male: 'Masculino',
+    other: 'Otro',
+    preferNot: 'Prefiero no decirlo',
+    primaryLanguage: 'Idioma principal',
+    bloodType: 'Tipo de sangre',
+    unknown: 'Desconocido',
+    allergies: 'Alergias',
+    allergiesPlaceholder: 'Medicamentos, alimentos, ambientales',
+    medications: 'Medicamentos actuales',
+    conditions: 'Condiciones médicas',
+    primaryDoctor: 'Médico principal',
+    preferredHospital: 'Hospital preferido',
+    insurer: 'Aseguradora de salud',
+    policyMember: 'Póliza / ID de miembro',
+    advanceDirective: 'Directiva anticipada / DNR',
+    organDonor: 'Donante de órganos',
+    yes: 'Sí',
+    no: 'No',
+    backupContact: 'Contacto alterno',
+    photoUrl: 'URL de foto',
+    photo: 'Foto',
+    petDetails: 'Datos de la mascota',
+    species: 'Especie',
+    speciesPlaceholder: 'Perro, gato, ave...',
+    breed: 'Raza',
+    sexNeutered: 'Sexo / esterilizado',
+    microchip: 'Número de microchip',
+    vetClinic: 'Clínica veterinaria',
+    vetPhone: 'Teléfono del veterinario',
+    rabies: 'Vacunación contra la rabia',
+    rabiesPlaceholder: 'Vigente / fecha de vencimiento',
+    petMedications: 'Medicamentos',
+    diet: 'Dieta',
+    temperament: 'Temperamento / notas de manejo',
+    petInsurer: 'Aseguradora de mascotas',
+    policyNumber: 'Número de póliza',
+    owner: 'Propietario',
+    ownerPhone: 'Teléfono del propietario',
+    emergencyContact: 'Contacto de emergencia *',
+    emergencyContacts: 'Contactos de emergencia',
+    contactName: 'Nombre del contacto *',
+    contactPhone: 'Número de teléfono *',
+    contact2Name: 'Nombre del contacto 2 (opcional)',
+    contact2Phone: 'Teléfono del contacto 2 (opcional)',
+    contactNameRequired: 'El nombre del contacto es obligatorio',
+    contact2Invalid: 'El contacto 2 necesita nombre y teléfono válido',
+    emergencyHint: 'El sistema lo llama después de confirmar un escaneo.',
+    saveBtn: 'Guardar registro',
+    clearBtn: 'Limpiar formulario',
+    existingRecords: 'Registros existentes',
+    thTagId: 'ID de etiqueta',
+    thType: 'Tipo',
+    thName: 'Nombre',
+    thEmergency: 'Contacto de emergencia',
+    thDetails: 'Detalles',
+    invalidPin: 'PIN incorrecto',
+    errorPrefix: 'Error: ',
+    tagIdHex: 'El ID de etiqueta debe ser hexadecimal',
+    phoneInvalid: 'El contacto de emergencia debe ser un número de teléfono',
+    saved: 'Guardado '
+  }
+};
+
+let currentLang = 'en';
+let currentEditId = '';
+const gate = document.getElementById('gate');
+const content = document.getElementById('content');
+
+function t(key) {
+  return translations[currentLang][key] || translations.en[key] || key;
+}
+
+function applyLanguage(lang) {
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.getElementById('language').value = lang;
+  if (currentEditId) document.getElementById('editLabel').textContent = t('editing') + ': ' + currentEditId;
+}
+
+document.getElementById('language').addEventListener('change', (event) => {
+  applyLanguage(event.target.value);
+});
+
+function showMessage(id, message, ok) {
+  const el = document.getElementById(id);
+  el.textContent = message;
+  el.hidden = false;
+  el.className = 'banner ' + (ok ? 'ok' : 'err');
+}
+
+document.getElementById('showPin').addEventListener('change', (event) => {
+  document.getElementById('pinInput').type = event.target.checked ? 'text' : 'password';
+});
+
+document.getElementById('unlockBtn').addEventListener('click', async () => {
+  const pin = document.getElementById('pinInput').value.trim();
+  try {
+    const response = await fetch('/api/verify-pin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin })
+    });
+    if (response.ok) {
+      unlockedPin = pin;
+      gate.style.display = 'none';
+      content.style.display = 'block';
+      document.getElementById('gateStatus').hidden = true;
+      loadRecords();
+      const editId = new URLSearchParams(window.location.search).get('tagId');
+      if (editId) loadForEdit(editId);
+    } else {
+      showMessage('gateStatus', t('invalidPin'), false);
+    }
+  } catch (error) {
+    showMessage('gateStatus', t('errorPrefix') + error.message, false);
+  }
+});
+
+let unlockedPin = '';
+
+function toggleTypeFields(type) {
+  const isPerson = type === 'person';
+  personFields.style.display = isPerson ? 'block' : 'none';
+  petFields.style.display = isPerson ? 'none' : 'block';
+}
+
+async function loadForEdit(tagId) {
+  try {
+    const response = await fetch('/api/records/' + encodeURIComponent(tagId));
+    if (!response.ok) throw new Error(String(response.status));
+    const record = await response.json();
+    currentEditId = tagId;
+    document.getElementById('editBar').hidden = false;
+    document.getElementById('editLabel').textContent = t('editing') + ': ' + tagId;
+    const tagInput = document.getElementById('tagId');
+    tagInput.value = tagId;
+    tagInput.readOnly = true;
+    const type = record.type === 'pet' ? 'pet' : 'person';
+    document.getElementById('type').value = type;
+    toggleTypeFields(type);
+    document.getElementById('name').value = record.name || '';
+    const contacts = Array.isArray(record.emergencyContacts) ? record.emergencyContacts : [];
+    const firstContact = contacts[0] || { name: '', phone: record.emergencyContact || '' };
+    const secondContact = contacts[1] || { name: '', phone: '' };
+    document.getElementById('contact1Name').value = firstContact.name || '';
+    document.getElementById('contact1Phone').value = firstContact.phone || '';
+    document.getElementById('contact2Name').value = secondContact.name || '';
+    document.getElementById('contact2Phone').value = secondContact.phone || '';
+    const details = record.details || {};
+    const prefix = type === 'person' ? 'p_' : 't_';
+    Object.keys(details).forEach((key) => {
+      const el = document.getElementById(prefix + key);
+      if (el) el.value = details[key] == null ? '' : details[key];
+    });
+    const preview = document.getElementById(prefix + 'preview');
+    if (preview && details.photoUrl) {
+      preview.src = details.photoUrl;
+      preview.hidden = false;
+    }
+  } catch (error) {
+    showMessage('status', t('errorPrefix') + error.message, false);
+  }
+}
+
+async function uploadPhoto(file, prefix) {
+  if (!unlockedPin) {
+    showMessage('status', t('invalidPin'), false);
+    return;
+  }
+  const data = new FormData();
+  data.append('photo', file);
+  data.append('pin', unlockedPin);
+  try {
+    const response = await fetch('/api/upload', { method: 'POST', body: data });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Upload failed');
+    document.getElementById(prefix + '_photoUrl').value = result.url;
+    const preview = document.getElementById(prefix + '_preview');
+    preview.src = result.url;
+    preview.hidden = false;
+    showMessage('status', result.url, true);
+  } catch (error) {
+    showMessage('status', t('errorPrefix') + error.message, false);
+  }
+}
+
+document.getElementById('p_photo').addEventListener('change', (event) => {
+  if (event.target.files[0]) uploadPhoto(event.target.files[0], 'p');
+});
+
+document.getElementById('t_photo').addEventListener('change', (event) => {
+  if (event.target.files[0]) uploadPhoto(event.target.files[0], 't');
+});
+
+const personFields = document.getElementById('personFields');
+const petFields = document.getElementById('petFields');
+document.getElementById('type').addEventListener('change', (event) => {
+  const isPerson = event.target.value === 'person';
+  personFields.style.display = isPerson ? 'block' : 'none';
+  petFields.style.display = isPerson ? 'none' : 'block';
+});
+
+function valueOf(id) {
+  return document.getElementById(id).value.trim();
+}
+
+function buildDetails(type) {
+  if (type === 'person') {
+    return {
+      dateOfBirth: valueOf('p_dateOfBirth'),
+      sex: valueOf('p_sex'),
+      primaryLanguage: valueOf('p_primaryLanguage'),
+      bloodType: valueOf('p_bloodType'),
+      allergies: valueOf('p_allergies'),
+      medications: valueOf('p_medications'),
+      conditions: valueOf('p_conditions'),
+      primaryDoctor: valueOf('p_primaryDoctor'),
+      preferredHospital: valueOf('p_preferredHospital'),
+      insurer: valueOf('p_insurer'),
+      policyNumber: valueOf('p_policyNumber'),
+      advanceDirective: valueOf('p_advanceDirective'),
+      organDonor: valueOf('p_organDonor'),
+      backupContact: valueOf('p_backupContact'),
+      photoUrl: valueOf('p_photoUrl')
+    };
+  }
+  return {
+    dateOfBirth: valueOf('t_dateOfBirth'),
+    species: valueOf('t_species'),
+    breed: valueOf('t_breed'),
+    sexNeutered: valueOf('t_sexNeutered'),
+    microchipNumber: valueOf('t_microchipNumber'),
+    vetClinic: valueOf('t_vetClinic'),
+    vetPhone: valueOf('t_vetPhone'),
+    rabiesVaccination: valueOf('t_rabiesVaccination'),
+    allergies: valueOf('t_allergies'),
+    medications: valueOf('t_medications'),
+    conditions: valueOf('t_conditions'),
+    diet: valueOf('t_diet'),
+    temperament: valueOf('t_temperament'),
+    insurer: valueOf('t_insurer'),
+    policyNumber: valueOf('t_policyNumber'),
+    owner: valueOf('t_owner'),
+    ownerPhone: valueOf('t_ownerPhone'),
+    backupContact: valueOf('t_backupContact'),
+    photoUrl: valueOf('t_photoUrl')
+  };
+}
+
+document.getElementById('recordForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const tagId = valueOf('tagId');
+  const type = document.getElementById('type').value;
+  const contact1Name = valueOf('contact1Name');
+  const contact1Phone = valueOf('contact1Phone');
+  const contact2Name = valueOf('contact2Name');
+  const contact2Phone = valueOf('contact2Phone');
+  if (!/^[0-9a-f]+$/i.test(tagId)) {
+    showMessage('status', t('tagIdHex'), false);
+    return;
+  }
+  if (!contact1Name) {
+    showMessage('status', t('contactNameRequired'), false);
+    return;
+  }
+  if (!/^\+?[0-9]{7,15}$/.test(contact1Phone)) {
+    showMessage('status', t('phoneInvalid'), false);
+    return;
+  }
+  if ((contact2Name || contact2Phone) && (!contact2Name || !/^\+?[0-9]{7,15}$/.test(contact2Phone))) {
+    showMessage('status', t('contact2Invalid'), false);
+    return;
+  }
+  const dob = valueOf(type === 'person' ? 'p_dateOfBirth' : 't_dateOfBirth');
+  if (dob && !/^\d{2}-\d{2}-\d{4}$/.test(dob)) {
+    showMessage('status', t('dateInvalid'), false);
+    return;
+  }
+  const emergencyContacts = [{ name: contact1Name, phone: contact1Phone }];
+  if (contact2Name || contact2Phone) emergencyContacts.push({ name: contact2Name, phone: contact2Phone });
+  const payload = {
+    tagId,
+    type,
+    name: valueOf('name'),
+    details: buildDetails(type),
+    emergencyContact: contact1Phone,
+    emergencyContacts,
+    pin: unlockedPin
+  };
+  try {
+    const response = await fetch('/api/records', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json();
+    if (response.ok) {
+      showMessage('status', t('saved') + result.tagId, true);
+      loadRecords();
+      const qrUrl = '/api/qr/' + encodeURIComponent(result.tagId) + '?t=' + Date.now();
+      const savedQr = document.getElementById('savedQr');
+      savedQr.src = qrUrl;
+      savedQr.alt = t('qrLabel') + ' ' + result.tagId;
+      const savedQrDownload = document.getElementById('savedQrDownload');
+      savedQrDownload.href = qrUrl;
+      savedQrDownload.download = result.tagId + '.png';
+      document.getElementById('qrSaved').hidden = false;
+    } else {
+      const detail = result.error === 'Invalid PIN' ? t('invalidPin') : t('errorPrefix') + result.error;
+      showMessage('status', detail, false);
+    }
+  } catch (error) {
+    showMessage('status', t('errorPrefix') + error.message, false);
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  document.getElementById('status').hidden = true;
+});
+
+async function loadRecords() {
+  const response = await fetch('/api/records');
+  const records = await response.json();
+  const tbody = document.querySelector('#recordsTable tbody');
+  tbody.innerHTML = '';
+  Object.entries(records).forEach(([tagId, record]) => {
+    const row = document.createElement('tr');
+    [tagId, record.type, record.name, record.emergencyContact, JSON.stringify(record.details)].forEach((text) => {
+      const cell = document.createElement('td');
+      cell.textContent = text;
+      row.appendChild(cell);
+    });
+    tbody.appendChild(row);
+  });
+}
+
+applyLanguage('en');
+</script>
+</body>
+</html>

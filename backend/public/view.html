@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFC Emergency - Records</title>
+<style>
+:root {
+  --bg: #f4f6f8;
+  --card: #ffffff;
+  --ink: #1f2937;
+  --muted: #6b7280;
+  --line: #d1d5db;
+  --accent: #2563eb;
+  --err: #b91c1c;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 24px;
+}
+h1 { font-size: 1.6rem; margin: 0; }
+p { margin: 4px 0 0; }
+.muted { color: var(--muted); font-size: 0.85rem; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.language-bar { display: flex; align-items: center; gap: 8px; }
+.language-bar select { padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #ffffff; }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+.toolbar input, .toolbar select {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  background: #ffffff;
+}
+.toolbar input { flex: 1; min-width: 220px; }
+.link-button {
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.link-button:hover { filter: brightness(0.95); }
+.edit-button {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #e5e7eb;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.edit-button:hover { filter: brightness(0.95); }
+.qr-section { text-align: center; }
+.qr { width: 160px; height: 160px; image-rendering: pixelated; margin-top: 6px; }
+.qr-download { display: block; margin-top: 6px; font-size: 0.8rem; color: var(--accent); }
+.contact-block { margin-bottom: 8px; }
+.contact-label { font-weight: 600; margin-top: 8px; font-size: 0.85rem; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.record-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.photo {
+  width: 100%;
+  height: 170px;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  background: #f3f4f6;
+}
+.no-photo {
+  height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.record-title { font-size: 1.15rem; margin: 0; }
+.tag-line { font-family: ui-monospace, monospace; font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+.badge {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #dbeafe;
+  color: #1e40af;
+}
+.badge.pet { background: #dcfce7; color: #166534; }
+.section { margin-top: 14px; }
+.section h3 {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 0.9rem;
+}
+.row span:first-child { color: var(--muted); flex: 0 0 42%; }
+.row span:last-child { text-align: right; word-break: break-word; }
+.contact a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.empty { text-align: center; padding: 48px 0; color: var(--muted); }
+.banner { padding: 10px 12px; border-radius: 8px; margin-top: 14px; background: #fef2f2; color: var(--err); }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1 data-i18n="appTitle">NFC Emergency Records</h1>
+<p class="muted" data-i18n="subtitle">Read-only view of saved person and pet information.</p>
+</div>
+<div class="language-bar">
+<label for="language" data-i18n="languageLabel">Language</label>
+<select id="language">
+<option value="en">English</option>
+<option value="es">Español</option>
+</select>
+</div>
+</header>
+<div class="toolbar">
+<input id="search" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search by name, tag ID or type">
+<select id="typeFilter">
+<option value="" data-i18n="allTypes">All types</option>
+<option value="person" data-i18n="person">Person</option>
+<option value="pet" data-i18n="pet">Pet</option>
+</select>
+<a href="/form.html" class="link-button" data-i18n="editLink">Edit data</a>
+</div>
+<div id="cards" class="card-grid"></div>
+<p id="empty" class="empty hidden" data-i18n="noRecords">No records found.</p>
+<p id="status" class="banner hidden"></p>
+<script>
+const translations = {
+  en: {
+    title: 'NFC Emergency - Records',
+    appTitle: 'NFC Emergency Records',
+    subtitle: 'Read-only view of saved person and pet information.',
+    languageLabel: 'Language',
+    searchPlaceholder: 'Search by name, tag ID or type',
+    allTypes: 'All types',
+    person: 'Person',
+    pet: 'Pet',
+    editLink: 'Edit data',
+    edit: 'Edit',
+    qrLabel: 'QR code',
+    downloadQr: 'Download QR',
+    noRecords: 'No records found.',
+    photoNone: 'No photo available',
+    tagId: 'Tag ID',
+    emergencyContact: 'Emergency contact',
+    emergencyContacts: 'Emergency contacts',
+    contactName: 'Name',
+    contactPhone: 'Phone',
+    details: 'Details',
+    loadError: 'Could not load records',
+    dateOfBirth: 'Date of birth',
+    sex: 'Sex',
+    primaryLanguage: 'Primary language',
+    bloodType: 'Blood type',
+    allergies: 'Allergies',
+    medications: 'Medications',
+    conditions: 'Medical conditions',
+    primaryDoctor: 'Primary doctor',
+    preferredHospital: 'Preferred hospital',
+    insurer: 'Insurer',
+    policyNumber: 'Policy / member ID',
+    advanceDirective: 'Advance directive / DNR',
+    organDonor: 'Organ donor',
+    backupContact: 'Backup contact',
+    species: 'Species',
+    breed: 'Breed',
+    sexNeutered: 'Sex / neutered',
+    microchipNumber: 'Microchip number',
+    vetClinic: 'Vet clinic',
+    vetPhone: 'Vet phone',
+    rabiesVaccination: 'Rabies vaccination',
+    diet: 'Diet',
+    temperament: 'Temperament / handling notes',
+    owner: 'Owner',
+    ownerPhone: 'Owner phone'
+  },
+  es: {
+    title: 'NFC Emergencias - Registros',
+    appTitle: 'Registros de NFC Emergencias',
+    subtitle: 'Vista de solo lectura de la información guardada de personas y mascotas.',
+    languageLabel: 'Idioma',
+    searchPlaceholder: 'Buscar por nombre, ID de etiqueta o tipo',
+    allTypes: 'Todos los tipos',
+    person: 'Persona',
+    pet: 'Mascota',
+    editLink: 'Editar datos',
+    edit: 'Editar',
+    qrLabel: 'Código QR',
+    downloadQr: 'Descargar QR',
+    noRecords: 'No se encontraron registros.',
+    photoNone: 'No hay foto disponible',
+    tagId: 'ID de etiqueta',
+    emergencyContact: 'Contacto de emergencia',
+    emergencyContacts: 'Contactos de emergencia',
+    contactName: 'Nombre',
+    contactPhone: 'Teléfono',
+    details: 'Detalles',
+    loadError: 'No se pudieron cargar los registros',
+    dateOfBirth: 'Fecha de nacimiento',
+    sex: 'Sexo',
+    primaryLanguage: 'Idioma principal',
+    bloodType: 'Tipo de sangre',
+    allergies: 'Alergias',
+    medications: 'Medicamentos',
+    conditions: 'Condiciones médicas',
+    primaryDoctor: 'Médico principal',
+    preferredHospital: 'Hospital preferido',
+    insurer: 'Aseguradora',
+    policyNumber: 'Póliza / ID de miembro',
+    advanceDirective: 'Directiva anticipada / DNR',
+    organDonor: 'Donante de órganos',
+    backupContact: 'Contacto alterno',
+    species: 'Especie',
+    breed: 'Raza',
+    sexNeutered: 'Sexo / esterilizado',
+    microchipNumber: 'Número de microchip',
+    vetClinic: 'Clínica veterinaria',
+    vetPhone: 'Teléfono del veterinario',
+    rabiesVaccination: 'Vacunación contra la rabia',
+    diet: 'Dieta',
+    temperament: 'Temperamento / notas de manejo',
+    owner: 'Propietario',
+    ownerPhone: 'Teléfono del propietario'
+  }
+};
+
+let currentLang = 'en';
+let allRecords = {};
+
+function t(key) {
+  return translations[currentLang][key] || translations.en[key] || key;
+}
+
+function humanize(key) {
+  return key.replace(/([A-Z])/g, ' $1').replace(/^./, (char) => char.toUpperCase());
+}
+
+function labelFor(key) {
+  return translations[currentLang][key] || translations.en[key] || humanize(key);
+}
+
+function applyLanguage(lang) {
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.getElementById('language').value = lang;
+  renderRecords();
+}
+
+function addRow(parent, label, value) {
+  if (value === '' || value === null || value === undefined) return;
+  const row = document.createElement('div');
+  row.className = 'row';
+  const labelEl = document.createElement('span');
+  labelEl.textContent = label;
+  const valueEl = document.createElement('span');
+  valueEl.textContent = String(value);
+  row.appendChild(labelEl);
+  row.appendChild(valueEl);
+  parent.appendChild(row);
+}
+
+function buildCard(tagId, record) {
+  const card = document.createElement('article');
+  card.className = 'record-card';
+
+  const details = record.details || {};
+  if (details.photoUrl) {
+    const img = document.createElement('img');
+    img.className = 'photo';
+    img.src = details.photoUrl;
+    img.alt = record.name || '';
+    card.appendChild(img);
+  } else {
+    const noPhoto = document.createElement('div');
+    noPhoto.className = 'no-photo';
+    noPhoto.textContent = t('photoNone');
+    card.appendChild(noPhoto);
+  }
+
+  const title = document.createElement('h2');
+  title.className = 'record-title';
+  title.textContent = record.name || '';
+  card.appendChild(title);
+
+  const tagLine = document.createElement('p');
+  tagLine.className = 'tag-line';
+  tagLine.textContent = t('tagId') + ': ' + tagId;
+  card.appendChild(tagLine);
+
+  const badge = document.createElement('span');
+  badge.className = 'badge' + (record.type === 'pet' ? ' pet' : '');
+  badge.textContent = record.type === 'pet' ? t('pet') : t('person');
+  card.appendChild(badge);
+
+  const editButton = document.createElement('a');
+  editButton.className = 'edit-button';
+  editButton.href = '/form.html?tagId=' + encodeURIComponent(tagId);
+  editButton.textContent = t('edit');
+  card.appendChild(editButton);
+
+  const contactSection = document.createElement('div');
+  contactSection.className = 'section';
+  const contactHeading = document.createElement('h3');
+  contactHeading.textContent = t('emergencyContacts');
+  contactSection.appendChild(contactHeading);
+  const contacts = Array.isArray(record.emergencyContacts) && record.emergencyContacts.length
+    ? record.emergencyContacts.slice(0, 2)
+    : [{ name: '', phone: record.emergencyContact || '' }];
+  contacts.forEach((contact, index) => {
+    const block = document.createElement('div');
+    block.className = 'contact-block';
+    const label = document.createElement('div');
+    label.className = 'contact-label';
+    label.textContent = t('emergencyContact') + ' ' + (index + 1);
+    block.appendChild(label);
+    if (contact.name) addRow(block, t('contactName'), contact.name);
+    const row = document.createElement('div');
+    row.className = 'row contact';
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = t('contactPhone');
+    const valueSpan = document.createElement('span');
+    if (contact.phone) {
+      const link = document.createElement('a');
+      link.href = 'tel:' + contact.phone;
+      link.textContent = contact.phone;
+      valueSpan.appendChild(link);
+    }
+    row.appendChild(nameSpan);
+    row.appendChild(valueSpan);
+    block.appendChild(row);
+    contactSection.appendChild(block);
+  });
+  card.appendChild(contactSection);
+
+  const detailsSection = document.createElement('div');
+  detailsSection.className = 'section';
+  const heading = document.createElement('h3');
+  heading.textContent = t('details');
+  detailsSection.appendChild(heading);
+  Object.entries(details).forEach(([key, value]) => {
+    if (key !== 'photoUrl') addRow(detailsSection, labelFor(key), value);
+  });
+  card.appendChild(detailsSection);
+
+  const qrSection = document.createElement('div');
+  qrSection.className = 'section qr-section';
+  const qrHeading = document.createElement('h3');
+  qrHeading.textContent = t('qrLabel');
+  qrSection.appendChild(qrHeading);
+  const qr = document.createElement('img');
+  qr.className = 'qr';
+  qr.src = '/api/qr/' + encodeURIComponent(tagId);
+  qr.alt = t('qrLabel') + ' ' + tagId;
+  qrSection.appendChild(qr);
+  const download = document.createElement('a');
+  download.className = 'qr-download';
+  download.href = qr.src;
+  download.download = tagId + '.png';
+  download.textContent = t('downloadQr');
+  qrSection.appendChild(download);
+  card.appendChild(qrSection);
+
+  return card;
+}
+
+function renderRecords() {
+  const query = document.getElementById('search').value.trim().toLowerCase();
+  const typeFilter = document.getElementById('typeFilter').value;
+  const container = document.getElementById('cards');
+  container.innerHTML = '';
+  const entries = Object.entries(allRecords).filter(([tagId, record]) => {
+    if (typeFilter && record.type !== typeFilter) return false;
+    if (!query) return true;
+    const haystack = [tagId, record.name, record.type, record.emergencyContact, JSON.stringify(record.emergencyContacts || []), JSON.stringify(record.details || {})].join(' ').toLowerCase();
+    return haystack.includes(query);
+  });
+  document.getElementById('empty').classList.toggle('hidden', entries.length > 0);
+  entries.forEach(([tagId, record]) => container.appendChild(buildCard(tagId, record)));
+}
+
+async function loadRecords() {
+  try {
+    const response = await fetch('/api/records');
+    if (!response.ok) throw new Error(String(response.status));
+    allRecords = await response.json();
+    renderRecords();
+  } catch (error) {
+    const status = document.getElementById('status');
+    status.textContent = t('loadError') + ': ' + error.message;
+    status.classList.remove('hidden');
+  }
+}
+
+function applyDeepLink() {
+  const deepId = new URLSearchParams(window.location.search).get('tagId');
+  if (deepId) document.getElementById('search').value = deepId;
+}
+
+document.getElementById('language').addEventListener('change', (event) => applyLanguage(event.target.value));
+document.getElementById('search').addEventListener('input', renderRecords);
+document.getElementById('typeFilter').addEventListener('change', renderRecords);
+
+applyLanguage('en');
+applyDeepLink();
+loadRecords();
+</script>
+</body>
+</html>
