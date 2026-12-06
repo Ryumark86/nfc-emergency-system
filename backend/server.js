@@ -15,11 +15,14 @@ fs.mkdirSync(uploadDir, { recursive: true });
 if (!fs.existsSync(recordsPath)) fs.writeFileSync(recordsPath, JSON.stringify({}, null, 2));
 const records = JSON.parse(fs.readFileSync(recordsPath, 'utf8'));
 const app = express();
+app.set('trust proxy', 1);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(uploadDir));
 
-const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+const twilioClient = process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN
+  ? twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN)
+  : null;
 const formPin = process.env.FORM_PIN;
 const upload = multer({
   dest: uploadDir,
@@ -110,8 +113,11 @@ app.get('/api/records/:tagId', (req, res) => {
 app.post('/api/notify/:tagId', async (req, res) => {
   const record = records[req.params.tagId];
   if (!record) return res.status(404).json({ error: 'Record not found' });
+  if (!twilioClient || !process.env.TWILIO_FROM_NUMBER) {
+    return res.status(503).json({ error: 'SMS is not configured' });
+  }
   try {
-    const message = await client.messages.create({
+    const message = await twilioClient.messages.create({
       body: `NFC scan alert: ${record.name} (${record.type}). Details: ${JSON.stringify(record.details)}`,
       from: process.env.TWILIO_FROM_NUMBER,
       to: record.emergencyContact

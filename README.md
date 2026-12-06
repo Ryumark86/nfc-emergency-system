@@ -2,21 +2,20 @@
 
 ## Local
 1. `cd backend`
-2. Copy `.env.example` to `.env` and set `TWILIO_*`, `FORM_PIN`, `PUBLIC_BASE_URL`.
+2. Copy `.env.example` to `.env` and set `FORM_PIN`; optionally set Twilio values.
 3. `npm install && npm start`
 
-## Deploy to Render (cheap, upgrade later)
-1. Push this repo to GitHub.
-2. In Render, create a Web Service from the repo.
-3. Root directory: `backend`
-4. Build command: `npm install`
-5. Start command: `npm start`
-6. Add env vars from `.env.example`.
-7. For persistent data (recommended before real use), add a Persistent Disk:
-   - Mount path: `/var/data`
-   - `DATA_DIR=/var/data`
-   - `UPLOAD_DIR=/var/data/uploads`
-8. Set `PUBLIC_BASE_URL` to your Render URL, e.g. `https://nfc-emergency.onrender.com`.
+## Deploy to Render (free to start, upgrade later)
+1. Open the Blueprint deploy link:
+   `https://render.com/deploy?repo=https://github.com/Ryumark86/nfc-emergency-system`
+2. Sign in with GitHub and approve the Blueprint.
+3. Enter `FORM_PIN` when prompted. Twilio variables are optional; SMS returns `503` until configured.
+4. After deploy, copy the Render URL (e.g. `https://nfc-emergency-backend.onrender.com`).
+
+> Free plan uses ephemeral storage: records and uploads can be lost when the service restarts or redeploys. For real use, upgrade and attach a Persistent Disk:
+> - Mount path: `/var/data`
+> - `DATA_DIR=/var/data`
+> - `UPLOAD_DIR=/var/data/uploads`
 
 ## NFC
 Write an NDEF URI record to the tag:
