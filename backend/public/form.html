@@ -85,7 +85,10 @@ th { background: #f9fafb; }
 .language-bar select { width: auto; }
 .view-link { margin-right: auto; color: var(--accent); font-weight: 600; text-decoration: none; }
 .qr-saved { text-align: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
-.qr-saved .qr { width: 160px; height: 160px; image-rendering: pixelated; }
+.qr-grid { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.qr-item { flex: 0 1 180px; }
+.qr-item h4 { margin: 0 0 6px; font-size: 0.85rem; }
+.qr-saved .qr { width: 150px; height: 150px; image-rendering: pixelated; display: block; margin: 0 auto; }
 .qr-download { display: block; margin-top: 6px; color: var(--accent); font-size: 0.85rem; }
 .edit-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; background: #dbeafe; color: #1e40af; font-size: 0.9rem; }
 .edit-bar a { color: var(--accent); font-weight: 600; }
@@ -333,9 +336,19 @@ th { background: #f9fafb; }
 </div>
 <p id="status" class="banner" hidden></p>
 <div id="qrSaved" class="qr-saved" hidden>
-<h3 class="section-title" data-i18n="qrLabel">QR code</h3>
+<h3 class="section-title" data-i18n="qrTitle">QR codes</h3>
+<div class="qr-grid">
+<div class="qr-item">
+<h4 data-i18n="qrInternalLabel">Internal QR</h4>
 <img id="savedQr" class="qr" alt="">
 <a id="savedQrDownload" class="qr-download" href="#" data-i18n="downloadQr">Download QR</a>
+</div>
+<div class="qr-item">
+<h4 data-i18n="qrEmergencyLabel">Emergency QR</h4>
+<img id="savedQrEmergency" class="qr" alt="">
+<a id="savedQrEmergencyDownload" class="qr-download" href="#" data-i18n="downloadQr">Download QR</a>
+</div>
+</div>
 </div>
 </form>
 <div class="card">
@@ -355,7 +368,9 @@ const translations = {
     appTitle: 'NFC Emergency Self-Service',
     languageLabel: 'Language',
     viewLink: 'View records',
-    qrLabel: 'QR code',
+    qrTitle: 'QR codes',
+    qrInternalLabel: 'Internal QR',
+    qrEmergencyLabel: 'Emergency QR',
     downloadQr: 'Download QR',
     editing: 'Editing record',
     newRecord: 'Create new record',
@@ -443,7 +458,9 @@ const translations = {
     appTitle: 'NFC Emergencias - Autoservicio',
     languageLabel: 'Idioma',
     viewLink: 'Ver registros',
-    qrLabel: 'Código QR',
+    qrTitle: 'Códigos QR',
+    qrInternalLabel: 'QR interno',
+    qrEmergencyLabel: 'QR de emergencia',
     downloadQr: 'Descargar QR',
     editing: 'Editando registro',
     newRecord: 'Crear nuevo registro',
@@ -772,12 +789,19 @@ document.getElementById('recordForm').addEventListener('submit', async (event) =
       showMessage('status', t('saved') + result.tagId, true);
       loadRecords();
       const qrUrl = '/api/qr/' + encodeURIComponent(result.tagId) + '?t=' + Date.now();
+      const qrEmergencyUrl = '/api/qr-public/' + encodeURIComponent(result.tagId) + '?t=' + Date.now();
       const savedQr = document.getElementById('savedQr');
       savedQr.src = qrUrl;
-      savedQr.alt = t('qrLabel') + ' ' + result.tagId;
+      savedQr.alt = t('qrInternalLabel') + ' ' + result.tagId;
       const savedQrDownload = document.getElementById('savedQrDownload');
       savedQrDownload.href = qrUrl;
-      savedQrDownload.download = result.tagId + '.png';
+      savedQrDownload.download = result.tagId + '-internal.png';
+      const savedQrEmergency = document.getElementById('savedQrEmergency');
+      savedQrEmergency.src = qrEmergencyUrl;
+      savedQrEmergency.alt = t('qrEmergencyLabel') + ' ' + result.tagId;
+      const savedQrEmergencyDownload = document.getElementById('savedQrEmergencyDownload');
+      savedQrEmergencyDownload.href = qrEmergencyUrl;
+      savedQrEmergencyDownload.download = result.tagId + '-emergency.png';
       document.getElementById('qrSaved').hidden = false;
     } else {
       const detail = result.error === 'Invalid PIN' ? t('invalidPin') : t('errorPrefix') + result.error;

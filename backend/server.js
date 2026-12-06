@@ -65,14 +65,25 @@ app.post('/api/upload', upload.single('photo'), (req, res) => {
   res.json({ url: '/uploads/' + filename });
 });
 
-app.get('/api/qr/:tagId', async (req, res) => {
-  if (!records[req.params.tagId]) return res.status(404).json({ error: 'Record not found' });
+async function sendQr(res, url) {
   try {
-    const png = await QRCode.toBuffer(recordUrl(req, req.params.tagId), { width: 256, margin: 2 });
+    const png = await QRCode.toBuffer(url, { width: 256, margin: 2 });
     res.type('png').set('Cache-Control', 'public, max-age=3600').send(png);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+}
+
+app.get('/api/qr/:tagId', async (req, res) => {
+  if (!records[req.params.tagId]) return res.status(404).json({ error: 'Record not found' });
+  await sendQr(res, recordUrl(req, req.params.tagId));
+});
+
+app.get('/api/qr-public/:tagId', async (req, res) => {
+  const tagId = req.params.tagId;
+  if (!records[tagId]) return res.status(404).json({ error: 'Record not found' });
+  const url = `${publicBase(req)}/emergency.html?tagId=${encodeURIComponent(tagId)}`;
+  await sendQr(res, url);
 });
 
 app.get('/', (req, res) => {
@@ -82,9 +93,10 @@ app.get('/', (req, res) => {
 app.get('/api', (req, res) => {
   res.json({
     message: 'NFC Emergency backend',
-    endpoints: ['GET /api/records', 'GET /api/records/:tagId', 'GET /api/qr/:tagId', 'POST /api/verify-pin', 'POST /api/upload', 'POST /api/records', 'POST /api/notify/:tagId'],
+    endpoints: ['GET /api/records', 'GET /api/records/:tagId', 'GET /api/qr/:tagId', 'GET /api/qr-public/:tagId', 'POST /api/verify-pin', 'POST /api/upload', 'POST /api/records', 'POST /api/notify/:tagId'],
     formUrl: '/form.html',
     viewerUrl: '/view.html',
+    emergencyUrl: '/emergency.html',
     sampleTagIds: Object.keys(records)
   });
 });

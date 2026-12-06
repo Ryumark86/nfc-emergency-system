@@ -17,6 +17,11 @@
 > - `DATA_DIR=/var/data`
 > - `UPLOAD_DIR=/var/data/uploads`
 
+## QR codes
+Each record has two QR codes:
+- **Internal QR:** `/view.html?tagId=YOUR_TAG_ID` (record viewer with search and edit link).
+- **Emergency QR:** `/emergency.html?tagId=YOUR_TAG_ID` (read-only single record, no search or edit).
+
 ## NFC
-Write an NDEF URI record to the tag:
-`https://your-domain/view.html?tagId=YOUR_TAG_ID`
+Write the emergency URL as an NDEF URI record to the tag:
+`https://your-domain/emergency.html?tagId=YOUR_TAG_ID`

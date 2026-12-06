@@ -59,7 +59,10 @@ header { display: flex; justify-content: space-between; align-items: flex-start;
 }
 .edit-button:hover { filter: brightness(0.95); }
 .qr-section { text-align: center; }
-.qr { width: 160px; height: 160px; image-rendering: pixelated; margin-top: 6px; }
+.qr-grid { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+.qr-item { flex: 0 1 150px; }
+.qr-item h4 { margin: 0 0 4px; font-size: 0.8rem; }
+.qr { width: 130px; height: 130px; image-rendering: pixelated; display: block; margin: 0 auto; }
 .qr-download { display: block; margin-top: 6px; font-size: 0.8rem; color: var(--accent); }
 .contact-block { margin-bottom: 8px; }
 .contact-label { font-weight: 600; margin-top: 8px; font-size: 0.85rem; }
@@ -167,7 +170,9 @@ const translations = {
     pet: 'Pet',
     editLink: 'Edit data',
     edit: 'Edit',
-    qrLabel: 'QR code',
+    qrTitle: 'QR codes',
+    qrInternalLabel: 'Internal QR',
+    qrEmergencyLabel: 'Emergency QR',
     downloadQr: 'Download QR',
     noRecords: 'No records found.',
     photoNone: 'No photo available',
@@ -215,7 +220,9 @@ const translations = {
     pet: 'Mascota',
     editLink: 'Editar datos',
     edit: 'Editar',
-    qrLabel: 'Código QR',
+    qrTitle: 'Códigos QR',
+    qrInternalLabel: 'QR interno',
+    qrEmergencyLabel: 'QR de emergencia',
     downloadQr: 'Descargar QR',
     noRecords: 'No se encontraron registros.',
     photoNone: 'No hay foto disponible',
@@ -294,6 +301,26 @@ function addRow(parent, label, value) {
   row.appendChild(labelEl);
   row.appendChild(valueEl);
   parent.appendChild(row);
+}
+
+function buildQrItem(label, src, filename) {
+  const item = document.createElement('div');
+  item.className = 'qr-item';
+  const heading = document.createElement('h4');
+  heading.textContent = label;
+  item.appendChild(heading);
+  const img = document.createElement('img');
+  img.className = 'qr';
+  img.src = src;
+  img.alt = label;
+  item.appendChild(img);
+  const download = document.createElement('a');
+  download.className = 'qr-download';
+  download.href = src;
+  download.download = filename;
+  download.textContent = t('downloadQr');
+  item.appendChild(download);
+  return item;
 }
 
 function buildCard(tagId, record) {
@@ -382,19 +409,13 @@ function buildCard(tagId, record) {
   const qrSection = document.createElement('div');
   qrSection.className = 'section qr-section';
   const qrHeading = document.createElement('h3');
-  qrHeading.textContent = t('qrLabel');
+  qrHeading.textContent = t('qrTitle');
   qrSection.appendChild(qrHeading);
-  const qr = document.createElement('img');
-  qr.className = 'qr';
-  qr.src = '/api/qr/' + encodeURIComponent(tagId);
-  qr.alt = t('qrLabel') + ' ' + tagId;
-  qrSection.appendChild(qr);
-  const download = document.createElement('a');
-  download.className = 'qr-download';
-  download.href = qr.src;
-  download.download = tagId + '.png';
-  download.textContent = t('downloadQr');
-  qrSection.appendChild(download);
+  const qrGrid = document.createElement('div');
+  qrGrid.className = 'qr-grid';
+  qrGrid.appendChild(buildQrItem(t('qrInternalLabel'), '/api/qr/' + encodeURIComponent(tagId), tagId + '-internal.png'));
+  qrGrid.appendChild(buildQrItem(t('qrEmergencyLabel'), '/api/qr-public/' + encodeURIComponent(tagId), tagId + '-emergency.png'));
+  qrSection.appendChild(qrGrid);
   card.appendChild(qrSection);
 
   return card;
