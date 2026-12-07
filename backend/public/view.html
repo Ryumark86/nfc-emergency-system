@@ -139,6 +139,24 @@ button.link-button { border: 0; cursor: pointer; font: inherit; }
 .banner { padding: 10px 12px; border-radius: 8px; margin-top: 14px; background: #fef2f2; color: var(--err); }
 .banner.ok { background: #ecfdf5; color: #047857; }
 .hidden { display: none !important; }
+.social-links { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #eef2f5;
+  color: #334155;
+  text-decoration: none;
+  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+.social-btn svg { width: 18px; height: 18px; }
+.social-btn:hover { transform: translateY(-1px); }
+.social-x:hover { background: #0f172a; color: #ffffff; }
+.social-instagram:hover { background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af); color: #ffffff; }
+.social-facebook:hover { background: #1877f2; color: #ffffff; }
 </style>
 </head>
 <body>
@@ -183,6 +201,7 @@ button.link-button { border: 0; cursor: pointer; font: inherit; }
 <p id="empty" class="empty hidden" data-i18n="noRecords">No records found.</p>
 <p id="status" class="banner hidden"></p>
 </div>
+<script src="/social.js"></script>
 <script>
 const translations = {
   en: {
@@ -216,6 +235,9 @@ const translations = {
     emergencyContacts: 'Emergency contacts',
     contactName: 'Name',
     contactPhone: 'Phone',
+    socialX: 'X profile',
+    socialInstagram: 'Instagram profile',
+    socialFacebook: 'Facebook profile',
     details: 'Details',
     loadError: 'Could not load records',
     dateOfBirth: 'Date of birth',
@@ -275,6 +297,9 @@ const translations = {
     emergencyContacts: 'Contactos de emergencia',
     contactName: 'Nombre',
     contactPhone: 'Teléfono',
+    socialX: 'Perfil de X',
+    socialInstagram: 'Perfil de Instagram',
+    socialFacebook: 'Perfil de Facebook',
     details: 'Detalles',
     loadError: 'No se pudieron cargar los registros',
     dateOfBirth: 'Fecha de nacimiento',
@@ -367,6 +392,46 @@ function buildQrItem(label, src, filename) {
   return item;
 }
 
+const SOCIAL_META = {
+  x: {
+    label: 'socialX',
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24h-6.66l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>'
+  },
+  instagram: {
+    label: 'socialInstagram',
+    icon: '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></svg>'
+  },
+  facebook: {
+    label: 'socialFacebook',
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M13.5 21v-7.2h2.4l.36-2.8H13.5V9.2c0-.81.22-1.36 1.38-1.36h1.48V5.35c-.26-.03-1.14-.11-2.16-.11-2.14 0-3.6 1.3-3.6 3.7v2.07H8.2v2.8h2.4V21h2.9z"/></svg>'
+  }
+};
+
+function renderSocial(parent, contact) {
+  const social = (contact && contact.social) || {};
+  const links = [];
+  Object.keys(SOCIAL_META).forEach((key) => {
+    const href = SocialLinks.safeSocialHref(social[key]);
+    if (href) links.push({ key, href });
+  });
+  if (!links.length) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'social-links';
+  links.forEach(({ key, href }) => {
+    const meta = SOCIAL_META[key];
+    const link = document.createElement('a');
+    link.className = 'social-btn social-' + key;
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.title = t(meta.label);
+    link.setAttribute('aria-label', t(meta.label));
+    link.innerHTML = meta.icon;
+    wrap.appendChild(link);
+  });
+  parent.appendChild(wrap);
+}
+
 function buildCard(tagId, record) {
   const card = document.createElement('article');
   card.className = 'record-card';
@@ -436,6 +501,7 @@ function buildCard(tagId, record) {
     row.appendChild(nameSpan);
     row.appendChild(valueSpan);
     block.appendChild(row);
+    renderSocial(block, contact);
     contactSection.appendChild(block);
   });
   card.appendChild(contactSection);
