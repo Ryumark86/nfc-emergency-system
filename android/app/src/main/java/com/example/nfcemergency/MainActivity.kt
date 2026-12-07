@@ -21,7 +21,7 @@ class MainActivity : Activity() {
     private lateinit var pendingIntent: PendingIntent
     private lateinit var infoText: TextView
     private val handler = Handler(Looper.getMainLooper())
-    private val backendUrl = "http://10.0.2.2:3000"
+    private val backendUrl = "https://nfc-emergency-backend.onrender.com"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
