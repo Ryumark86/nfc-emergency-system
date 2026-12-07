@@ -817,19 +817,27 @@ document.getElementById('resetBtn').addEventListener('click', () => {
 });
 
 async function loadRecords() {
-  const response = await fetch('/api/records');
-  const records = await response.json();
-  const tbody = document.querySelector('#recordsTable tbody');
-  tbody.innerHTML = '';
-  Object.entries(records).forEach(([tagId, record]) => {
-    const row = document.createElement('tr');
-    [tagId, record.type, record.name, record.emergencyContact, JSON.stringify(record.details)].forEach((text) => {
-      const cell = document.createElement('td');
-      cell.textContent = text;
-      row.appendChild(cell);
+  try {
+    const response = await fetch('/api/records', {
+      headers: { 'x-form-pin': unlockedPin }
     });
-    tbody.appendChild(row);
-  });
+    if (response.status === 401) throw new Error(t('invalidPin'));
+    if (!response.ok) throw new Error(String(response.status));
+    const records = await response.json();
+    const tbody = document.querySelector('#recordsTable tbody');
+    tbody.innerHTML = '';
+    Object.entries(records).forEach(([tagId, record]) => {
+      const row = document.createElement('tr');
+      [tagId, record.type, record.name, record.emergencyContact, JSON.stringify(record.details)].forEach((text) => {
+        const cell = document.createElement('td');
+        cell.textContent = text;
+        row.appendChild(cell);
+      });
+      tbody.appendChild(row);
+    });
+  } catch (error) {
+    showMessage('status', t('errorPrefix') + error.message, false);
+  }
 }
 
 applyLanguage('en');

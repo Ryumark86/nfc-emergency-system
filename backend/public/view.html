@@ -45,7 +45,16 @@ header { display: flex; justify-content: space-between; align-items: flex-start;
   font-weight: 600;
   text-decoration: none;
 }
+button.link-button { border: 0; cursor: pointer; font: inherit; }
 .link-button:hover { filter: brightness(0.95); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.gate { max-width: 420px; margin: 40px auto; text-align: center; }
+.gate h2 { font-size: 1.1rem; margin: 0 0 6px; }
+.gate .field { display: flex; flex-direction: column; gap: 6px; text-align: left; margin-top: 14px; }
+.gate input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.gate .actions { display: flex; justify-content: center; margin-top: 16px; }
+.inline-check { display: flex; flex-direction: row; align-items: center; gap: 6px; font-weight: 500; }
+.inline-check input { width: auto; }
 .edit-button {
   display: inline-block;
   margin-top: 12px;
@@ -128,6 +137,7 @@ header { display: flex; justify-content: space-between; align-items: flex-start;
 .contact a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .empty { text-align: center; padding: 48px 0; color: var(--muted); }
 .banner { padding: 10px 12px; border-radius: 8px; margin-top: 14px; background: #fef2f2; color: var(--err); }
+.banner.ok { background: #ecfdf5; color: #047857; }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -145,6 +155,20 @@ header { display: flex; justify-content: space-between; align-items: flex-start;
 </select>
 </div>
 </header>
+<div id="gate" class="card gate">
+<h2 data-i18n="unlockTitle">Unlock records</h2>
+<p class="muted" data-i18n="gateIntro">Enter the admin PIN to view and edit records.</p>
+<div class="field">
+<label for="pinInput" data-i18n="adminPin">Admin PIN</label>
+<input id="pinInput" type="password" autocomplete="off">
+<label class="inline-check"><input id="showPin" type="checkbox"><span data-i18n="showPin">Show PIN</span></label>
+</div>
+<div class="actions">
+<button id="unlockBtn" class="link-button" data-i18n="unlockBtn">Unlock records</button>
+</div>
+<p id="gateStatus" class="banner hidden"></p>
+</div>
+<div id="dashboard" class="hidden">
 <div class="toolbar">
 <input id="search" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search by name, tag ID or type">
 <select id="typeFilter">
@@ -153,10 +177,12 @@ header { display: flex; justify-content: space-between; align-items: flex-start;
 <option value="pet" data-i18n="pet">Pet</option>
 </select>
 <a href="/form.html" class="link-button" data-i18n="editLink">Edit data</a>
+<button id="downloadBackup" class="link-button" type="button" data-i18n="backupBtn">Download backup</button>
 </div>
 <div id="cards" class="card-grid"></div>
 <p id="empty" class="empty hidden" data-i18n="noRecords">No records found.</p>
 <p id="status" class="banner hidden"></p>
+</div>
 <script>
 const translations = {
   en: {
@@ -170,6 +196,15 @@ const translations = {
     pet: 'Pet',
     editLink: 'Edit data',
     edit: 'Edit',
+    unlockTitle: 'Unlock records',
+    gateIntro: 'Enter the admin PIN to view and edit records.',
+    adminPin: 'Admin PIN',
+    showPin: 'Show PIN',
+    unlockBtn: 'Unlock records',
+    invalidPin: 'Invalid PIN',
+    backupBtn: 'Download backup',
+    backupDone: 'Backup downloaded.',
+    backupError: 'Could not download backup',
     qrTitle: 'QR codes',
     qrInternalLabel: 'Internal QR',
     qrEmergencyLabel: 'Emergency QR',
@@ -220,6 +255,15 @@ const translations = {
     pet: 'Mascota',
     editLink: 'Editar datos',
     edit: 'Editar',
+    unlockTitle: 'Desbloquear registros',
+    gateIntro: 'Ingresa el PIN de administrador para ver y editar registros.',
+    adminPin: 'PIN de administrador',
+    showPin: 'Mostrar PIN',
+    unlockBtn: 'Desbloquear registros',
+    invalidPin: 'PIN incorrecto',
+    backupBtn: 'Descargar backup',
+    backupDone: 'Backup descargado.',
+    backupError: 'No se pudo descargar el backup',
     qrTitle: 'Códigos QR',
     qrInternalLabel: 'QR interno',
     qrEmergencyLabel: 'QR de emergencia',
@@ -436,16 +480,67 @@ function renderRecords() {
   entries.forEach(([tagId, record]) => container.appendChild(buildCard(tagId, record)));
 }
 
+let unlockedPin = sessionStorage.getItem('nfcAdminPin') || '';
+
+function showStatus(message, ok) {
+  const status = document.getElementById('status');
+  status.textContent = message;
+  status.className = 'banner' + (ok ? ' ok' : '');
+  status.classList.remove('hidden');
+}
+
+function showGateMessage(message) {
+  const status = document.getElementById('gateStatus');
+  status.textContent = message;
+  status.className = 'banner';
+  status.hidden = false;
+}
+
+function lockDashboard() {
+  sessionStorage.removeItem('nfcAdminPin');
+  unlockedPin = '';
+  allRecords = {};
+  document.getElementById('pinInput').value = '';
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('gate').classList.remove('hidden');
+  document.getElementById('status').classList.add('hidden');
+  document.getElementById('gateStatus').classList.add('hidden');
+}
+
+async function verifyPin(pin) {
+  const response = await fetch('/api/verify-pin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin })
+  });
+  return response.ok;
+}
+
+async function unlockDashboard(pin) {
+  unlockedPin = pin;
+  sessionStorage.setItem('nfcAdminPin', pin);
+  document.getElementById('gate').classList.add('hidden');
+  document.getElementById('dashboard').classList.remove('hidden');
+  document.getElementById('gateStatus').classList.add('hidden');
+  applyDeepLink();
+  await loadRecords();
+}
+
 async function loadRecords() {
   try {
-    const response = await fetch('/api/records');
+    const response = await fetch('/api/records', {
+      headers: { 'x-form-pin': unlockedPin }
+    });
+    if (response.status === 401) {
+      lockDashboard();
+      showGateMessage(t('invalidPin'));
+      return;
+    }
     if (!response.ok) throw new Error(String(response.status));
     allRecords = await response.json();
     renderRecords();
   } catch (error) {
-    const status = document.getElementById('status');
-    status.textContent = t('loadError') + ': ' + error.message;
-    status.classList.remove('hidden');
+    showStatus(t('loadError') + ': ' + error.message, false);
   }
 }
 
@@ -454,13 +549,71 @@ function applyDeepLink() {
   if (deepId) document.getElementById('search').value = deepId;
 }
 
+async function boot() {
+  if (unlockedPin) {
+    try {
+      if (await verifyPin(unlockedPin)) {
+        await unlockDashboard(unlockedPin);
+        return;
+      }
+    } catch (error) {
+      console.error(error);
+    }
+    sessionStorage.removeItem('nfcAdminPin');
+    unlockedPin = '';
+  }
+  lockDashboard();
+}
+
+document.getElementById('showPin').addEventListener('change', (event) => {
+  document.getElementById('pinInput').type = event.target.checked ? 'text' : 'password';
+});
+
+document.getElementById('unlockBtn').addEventListener('click', async () => {
+  const pin = document.getElementById('pinInput').value.trim();
+  if (!pin) return showGateMessage(t('invalidPin'));
+  try {
+    if (await verifyPin(pin)) {
+      await unlockDashboard(pin);
+    } else {
+      showGateMessage(t('invalidPin'));
+    }
+  } catch (error) {
+    showGateMessage(error.message);
+  }
+});
+
+document.getElementById('pinInput').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') document.getElementById('unlockBtn').click();
+});
+
+document.getElementById('downloadBackup').addEventListener('click', async () => {
+  try {
+    const response = await fetch('/api/backup', {
+      headers: { 'x-form-pin': unlockedPin }
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'nfc-records-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showStatus(t('backupDone'), true);
+  } catch (error) {
+    showStatus(t('backupError') + ': ' + error.message, false);
+  }
+});
+
 document.getElementById('language').addEventListener('change', (event) => applyLanguage(event.target.value));
 document.getElementById('search').addEventListener('input', renderRecords);
 document.getElementById('typeFilter').addEventListener('change', renderRecords);
 
 applyLanguage('en');
-applyDeepLink();
-loadRecords();
+boot();
 </script>
 </body>
 </html>
