@@ -4,6 +4,11 @@ NFC emergency records with two QR codes per record:
 - **Internal QR:** `/view.html?tagId=YOUR_TAG_ID` (PIN-protected viewer).
 - **Emergency QR:** `/emergency.html?tagId=YOUR_TAG_ID` (public read-only single record).
 
+## Documentación
+
+- [Programación y arquitectura](docs/PROGRAMACION.md)
+- [Manual de mantenimiento y operación](docs/MANUAL-MANTENIMIENTO.md)
+
 ## Local
 1. `cd backend`
 2. Copy `.env.example` to `.env` and set `FORM_PIN`.
