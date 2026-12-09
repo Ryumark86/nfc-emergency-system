@@ -6,96 +6,6 @@
 <title>NFC Emergency - Self Service</title>
 <style>
 :root {
-  --bg: #f4f6f8;
-  --card: #ffffff;
-  --ink: #1f2937;
-  --muted: #6b7280;
-  --line: #d1d5db;
-  --accent: #2563eb;
-  --ok: #047857;
-  --err: #b91c1c;
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: var(--bg);
-  color: var(--ink);
-  padding: 24px;
-}
-h1 { font-size: 1.6rem; margin: 0 0 16px; }
-h2 { font-size: 1rem; margin: 0 0 10px; }
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-}
-.gate { max-width: 420px; margin: 60px auto; text-align: center; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-.field { display: flex; flex-direction: column; gap: 6px; }
-.field.full { grid-column: 1 / -1; }
-label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-input, select, textarea {
-  width: 100%;
-  padding: 9px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: inherit;
-  background: #ffffff;
-}
-input:focus, select:focus, textarea:focus {
-  outline: 2px solid rgba(37, 99, 235, 0.3);
-  border-color: var(--accent);
-}
-textarea { min-height: 64px; resize: vertical; }
-button {
-  padding: 10px 16px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--accent);
-  color: #ffffff;
-  font-weight: 600;
-  cursor: pointer;
-}
-button.secondary { background: #e5e7eb; color: var(--ink); }
-button:hover { filter: brightness(0.95); }
-.section-title {
-  font-size: 1rem;
-  margin: 20px 0 12px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-}
-.section-title:first-child { margin-top: 0; }
-.actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
-.hint { font-size: 0.8rem; color: var(--muted); }
-.banner { padding: 10px 12px; border-radius: 8px; margin: 12px 0 0; }
-.banner.ok { background: #ecfdf5; color: var(--ok); }
-.banner.err { background: #fef2f2; color: var(--err); }
-.table-wrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
-th, td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
-th { background: #f9fafb; }
-.muted { color: var(--muted); font-size: 0.85rem; }
-.inline-check { display: flex; flex-direction: row; align-items: center; gap: 6px; font-weight: 500; }
-.inline-check input { width: auto; }
-.language-bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 12px; }
-.language-bar select { width: auto; }
-.view-link { margin-right: auto; color: var(--accent); font-weight: 600; text-decoration: none; }
-.qr-saved { text-align: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
-.qr-grid { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
-.qr-item { flex: 0 1 180px; }
-.qr-item h4 { margin: 0 0 6px; font-size: 0.85rem; }
-.qr-saved .qr { width: 150px; height: 150px; image-rendering: pixelated; display: block; margin: 0 auto; }
-.qr-download { display: block; margin-top: 6px; color: var(--accent); font-size: 0.85rem; }
-.edit-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; background: #dbeafe; color: #1e40af; font-size: 0.9rem; }
-.edit-bar a { color: var(--accent); font-weight: 600; }
-.photo-preview { max-width: 160px; max-height: 120px; margin-top: 8px; border-radius: 8px; border: 1px solid var(--line); object-fit: cover; }
-
-/* --- Medical modern theme --- */
-:root {
   --bg: #eef7f8;
   --bg-2: #f7fbfd;
   --card: #ffffff;
@@ -109,72 +19,140 @@ th { background: #f9fafb; }
   --err: #dc2626;
   --ring: rgba(13, 148, 136, 0.22);
   --shadow: 0 18px 40px -22px rgba(12, 74, 92, 0.45);
-  --radius: 18px;
+  --shadow-sm: 0 1px 2px rgba(12, 74, 92, 0.08);
+  --radius: 20px;
 }
+* { box-sizing: border-box; }
 body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
   line-height: 1.45;
+  padding: 22px 16px 96px;
   background:
-    radial-gradient(1100px 520px at 100% -10%, rgba(8, 145, 178, 0.16), transparent 60%),
-    radial-gradient(900px 520px at -10% 5%, rgba(13, 148, 136, 0.14), transparent 55%),
+    radial-gradient(1200px 560px at 100% -10%, rgba(8, 145, 178, 0.14), transparent 60%),
+    radial-gradient(900px 520px at -10% 5%, rgba(13, 148, 136, 0.12), transparent 55%),
     linear-gradient(180deg, var(--bg-2), var(--bg));
   background-attachment: fixed;
-  padding: 22px 16px 60px;
+}
+h1 { font-size: 1.5rem; margin: 0; letter-spacing: -0.02em; color: #ffffff; }
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
 }
 .app-header {
-  max-width: 1040px;
+  max-width: 1080px;
   margin: 0 auto 22px;
+  padding: 22px 24px;
+  border-radius: 26px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
   flex-wrap: wrap;
-}
-.brand { display: flex; align-items: center; gap: 14px; }
-.brand-icon {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  color: #ffffff;
-  background: linear-gradient(140deg, var(--accent), var(--accent-2));
+  color: #eafcfb;
+  position: relative;
+  overflow: hidden;
   box-shadow: var(--shadow);
+  background: linear-gradient(135deg, #0f766e 0%, #0e7490 52%, #0891b2 100%);
+}
+.app-header::before {
+  content: "";
+  position: absolute;
+  width: 300px; height: 300px;
+  border-radius: 50%;
+  top: -130px; right: -40px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 70%);
+}
+.app-header::after {
+  content: "";
+  position: absolute;
+  width: 240px; height: 240px;
+  border-radius: 50%;
+  bottom: -130px; left: 18%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12), transparent 70%);
+}
+.brand { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+.brand-icon {
+  width: 56px; height: 56px;
+  border-radius: 18px;
+  display: grid; place-items: center;
   flex: 0 0 auto;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.5);
 }
 .brand-icon svg { width: 30px; height: 30px; }
-h1 { font-size: 1.55rem; margin: 0; letter-spacing: -0.02em; }
-.app-subtitle { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+.app-subtitle { margin: 3px 0 0; color: rgba(234, 252, 251, 0.82); font-size: 0.9rem; }
+.header-tools { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
+.view-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 14px; border-radius: 999px;
+  color: #ffffff; text-decoration: none;
+  font-weight: 700; font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+.view-link:hover { background: rgba(255, 255, 255, 0.24); }
+.view-link svg { width: 16px; height: 16px; }
+.lang-switch select {
+  width: auto;
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-weight: 700; font-size: 0.85rem;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  appearance: none;
+  -webkit-appearance: none;
+}
+.lang-switch option { color: #0f172a; }
 .card {
-  max-width: 1040px;
-  margin: 0 auto 18px;
-  border-radius: var(--radius);
-  padding: 24px;
+  background: var(--card);
   border: 1px solid var(--line);
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
+  padding: 24px;
+  max-width: 1080px;
+  margin: 0 auto 18px;
 }
 .gate {
-  max-width: 440px;
+  max-width: 470px;
   margin: 40px auto;
-  padding: 34px 26px;
+  padding: 36px 28px;
+  text-align: center;
 }
-.gate-icon {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 14px;
-  border-radius: 20px;
-  display: grid;
-  place-items: center;
+.gate-badge {
+  width: 72px; height: 72px;
+  margin: 0 auto 16px;
+  border-radius: 22px;
+  display: grid; place-items: center;
   color: #ffffff;
   background: linear-gradient(140deg, var(--accent), var(--accent-2));
-  box-shadow: var(--shadow);
+  box-shadow: 0 18px 30px -16px rgba(8, 145, 178, 0.9);
 }
-.gate-icon svg { width: 30px; height: 30px; }
-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em; color: #41525f; text-transform: uppercase; }
+.gate-badge svg { width: 34px; height: 34px; }
+.gate-title { font-size: 1.28rem; margin: 0 0 6px; }
+.gate-intro { color: var(--muted); margin: 0 0 18px; font-size: 0.9rem; }
+.gate .field { text-align: left; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 7px; }
+.field.full { grid-column: 1 / -1; }
+[hidden] { display: none !important; }
+label { font-size: 0.76rem; font-weight: 800; letter-spacing: 0.02em; color: #41525f; text-transform: uppercase; }
 input, select, textarea {
+  width: 100%;
   padding: 11px 12px;
   border: 1.5px solid var(--line);
   border-radius: 12px;
+  font: inherit;
   color: var(--ink);
+  background: #ffffff;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 input:hover, select:hover, textarea:hover { border-color: #c4d6df; }
@@ -183,60 +161,244 @@ input:focus, select:focus, textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px var(--ring);
 }
-textarea { min-height: 70px; }
-button {
+textarea { min-height: 74px; resize: vertical; }
+.hint { font-size: 0.78rem; color: var(--muted); }
+.muted { color: var(--muted); font-size: 0.85rem; }
+button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
   padding: 12px 20px;
   border-radius: 12px;
+  font-weight: 700; font-size: 0.95rem;
+  transition: transform 0.12s ease, filter 0.12s ease, background 0.12s ease;
+}
+.btn svg { width: 18px; height: 18px; }
+.btn-primary {
+  color: #ffffff;
   background: linear-gradient(140deg, var(--accent), var(--accent-2));
-  font-size: 0.95rem;
-  font-weight: 700;
-  box-shadow: 0 12px 22px -12px rgba(8, 145, 178, 0.75);
-  transition: transform 0.12s ease, filter 0.12s ease;
+  box-shadow: 0 14px 26px -14px rgba(8, 145, 178, 0.8);
 }
-button:hover { filter: brightness(1.04); transform: translateY(-1px); }
-button:active { transform: translateY(0); }
-button:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
-button.secondary { background: #eef2f5; color: var(--ink); box-shadow: none; }
-.section-title {
-  font-size: 1.02rem;
-  font-weight: 800;
-  margin: 24px 0 14px;
-  padding: 0 0 10px 16px;
-  border-bottom: 1px solid var(--line);
-  position: relative;
+.btn-primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-ghost { color: var(--ink); background: #eef4f6; border: 1px solid var(--line); }
+.btn-ghost:hover { background: #e3eef1; }
+.btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.actions.center { justify-content: center; margin-top: 20px; }
+.section-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.section-icon {
+  width: 44px; height: 44px;
+  border-radius: 14px;
+  display: grid; place-items: center;
+  flex: 0 0 auto;
+  color: var(--accent-ink);
+  background: linear-gradient(140deg, rgba(13, 148, 136, 0.14), rgba(8, 145, 178, 0.14));
+  border: 1px solid var(--line);
 }
-.section-title::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 3px;
-  bottom: 13px;
-  width: 5px;
+.section-icon svg { width: 22px; height: 22px; }
+.section-title { font-size: 1.05rem; margin: 0; font-weight: 800; letter-spacing: -0.01em; }
+.section-sub { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
   border-radius: 999px;
-  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  background: #eaf4f5;
+  border: 1px solid var(--line);
 }
+.seg {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 700; font-size: 0.9rem;
+  transition: background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+.seg svg { width: 18px; height: 18px; }
+.seg:hover { color: var(--accent-ink); }
+.seg.is-active {
+  color: #ffffff;
+  background: linear-gradient(140deg, var(--accent), var(--accent-2));
+  box-shadow: 0 10px 20px -12px rgba(8, 145, 178, 0.8);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: #f7fbfc;
+  color: #41525f;
+  font-weight: 600; font-size: 0.85rem;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.chip:hover { border-color: #bcd7df; background: #eef7f8; }
+.chip.is-active {
+  color: #ffffff;
+  border-color: transparent;
+  background: linear-gradient(140deg, var(--accent), var(--accent-2));
+  box-shadow: 0 10px 18px -12px rgba(8, 145, 178, 0.8);
+}
+.switch-chips .chip { min-width: 88px; }
+.vaccine-list { display: flex; flex-direction: column; gap: 8px; }
+.vaccine-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #f7fbfc;
+}
+.vaccine-name { font-weight: 700; flex: 1 1 auto; }
+.vaccine-date { color: var(--muted); font-size: 0.85rem; }
+.vaccine-remove {
+  flex: 0 0 auto;
+  width: 28px; height: 28px;
+  border-radius: 999px;
+  display: grid; place-items: center;
+  font-size: 1.15rem; line-height: 1;
+  color: #b4232a;
+  background: #fdeaea;
+}
+.vaccine-remove:hover { background: #f9d7d7; }
+.vaccine-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.vaccine-add select { flex: 1 1 200px; }
+.vaccine-add input[type="date"] { flex: 0 1 170px; }
+.vaccine-add .btn { flex: 0 0 auto; padding: 11px 16px; }
+.vaccine-custom { margin-top: 8px; }
+.icon-field {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.icon-field:hover { border-color: #c4d6df; }
+.icon-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring); }
+.icon-field-ico { display: inline-flex; color: var(--accent); flex: 0 0 auto; }
+.icon-field-ico svg { width: 18px; height: 18px; }
+.icon-field input { border: 0; box-shadow: none !important; background: transparent; padding: 10px 4px; }
+.details-photo { margin-top: 4px; }
+.dropzone {
+  position: relative;
+  padding: 20px;
+  border: 2px dashed #c8dee6;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f9fdfe, #eef7f8);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.dropzone:hover, .dropzone.is-drag { border-color: var(--accent); background: #eefafa; }
+.dropzone-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.avatar-preview {
+  width: 96px; height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #ffffff;
+  box-shadow: var(--shadow);
+  margin-bottom: 4px;
+}
+.dropzone-icon {
+  width: 48px; height: 48px;
+  border-radius: 14px;
+  display: grid; place-items: center;
+  color: var(--accent-ink);
+  background: #e2f2f1;
+}
+.dropzone-icon svg { width: 24px; height: 24px; }
+.dropzone-title { font-weight: 700; margin: 2px 0 0; color: #31424e; }
+.dropzone-hint { font-size: 0.8rem; color: var(--muted); margin: 0; }
+.dropzone.has-photo .dropzone-icon,
+.dropzone.has-photo .dropzone-title,
+.dropzone.has-photo .dropzone-hint { display: none; }
+.contact-block {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 14px;
+  background: #fbfdfe;
+}
+.contact-block:first-of-type { margin-top: 0; }
+.contact-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-weight: 800; }
+.contact-badge {
+  width: 28px; height: 28px;
+  border-radius: 9px;
+  display: grid; place-items: center;
+  color: #ffffff; font-size: 0.85rem;
+  background: linear-gradient(140deg, var(--accent), var(--accent-2));
+}
+.social-group {
+  border: 1.5px dashed #cfe0e6;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-top: 14px;
+  background: #f7fbfc;
+}
+.social-group summary {
+  display: flex; align-items: center; gap: 8px;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700; font-size: 0.85rem;
+  color: #41525f;
+}
+.social-group summary::-webkit-details-marker { display: none; }
+.social-group summary svg { width: 16px; height: 16px; color: var(--accent); }
+.social-group summary::after {
+  content: "+";
+  margin-left: auto;
+  display: inline-grid; place-items: center;
+  width: 20px; height: 20px;
+  border-radius: 6px;
+  background: #e2f2f1;
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+.social-group[open] summary::after { content: "\2013"; }
+.social-group[open] summary { margin-bottom: 12px; }
+.social-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.edit-bar {
+  max-width: 1080px;
+  margin: 0 auto 18px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  color: var(--accent-ink);
+  font-weight: 700;
+  background: linear-gradient(140deg, rgba(13, 148, 136, 0.12), rgba(8, 145, 178, 0.12));
+}
+.edit-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.2); }
+.edit-bar a { margin-left: auto; color: var(--accent); font-weight: 700; text-decoration: none; }
+.edit-bar a:hover { text-decoration: underline; }
 .banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  display: flex; gap: 8px;
   padding: 12px 14px;
   border-radius: 12px;
   margin: 14px 0 0;
   font-weight: 600;
 }
-.banner::before { content: "\25CF"; font-size: 0.7rem; line-height: 1.6; }
+.banner::before { content: "\25CF"; font-size: 0.7rem; line-height: 1.7; }
 .banner.ok { background: #e7f8f1; color: var(--ok); }
 .banner.err { background: #fdeaea; color: var(--err); }
-.table-wrap { border-radius: 14px; border: 1px solid var(--line); }
-th { background: #f3f9fa; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: #41525f; }
-th, td { padding: 10px; }
-tbody tr:nth-child(even) { background: #fafdfe; }
-tbody tr:hover { background: #f0f8fa; }
-.inline-check { font-weight: 600; text-transform: none; color: var(--muted); }
-.language-bar { margin-bottom: 0; }
-.language-bar select { padding: 8px 12px; border-radius: 999px; font-weight: 600; }
-.view-link { padding: 8px 14px; border-radius: 999px; background: #e6f6f5; text-decoration: none; }
-.view-link:hover { background: #d5f0ee; }
+.qr-saved { margin-top: 22px; padding-top: 22px; border-top: 1px dashed var(--line); text-align: center; }
+.success-check {
+  width: 64px; height: 64px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--ok);
+  background: #e7f8f1;
+  animation: pop 0.5s ease;
+}
+.success-check svg { width: 32px; height: 32px; }
+.success-title { margin: 0 0 4px; font-size: 1.15rem; }
+.success-hint { margin: 0 0 14px; color: var(--muted); font-size: 0.85rem; }
+@keyframes pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.qr-grid { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
 .qr-item {
   flex: 0 1 200px;
   padding: 16px;
@@ -244,376 +406,583 @@ tbody tr:hover { background: #f0f8fa; }
   border-radius: 16px;
   background: #f9fcfd;
 }
-.qr-item h4 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: #41525f; }
-.qr-download { display: inline-block; margin-top: 10px; font-weight: 700; text-decoration: none; }
+.qr-item h4 { margin: 0 0 8px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #41525f; }
+.qr-saved .qr { width: 150px; height: 150px; image-rendering: pixelated; display: block; margin: 0 auto; }
+.qr-download { display: inline-block; margin-top: 10px; font-weight: 700; text-decoration: none; color: var(--accent); }
 .qr-download:hover { text-decoration: underline; }
-.edit-bar {
-  max-width: 1040px;
-  margin: 0 auto 18px;
-  padding: 12px 16px;
-  border-radius: 14px;
-  background: linear-gradient(140deg, rgba(13, 148, 136, 0.12), rgba(8, 145, 178, 0.12));
-  color: var(--accent-ink);
-  font-weight: 600;
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: #f3f9fa; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: #41525f; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #f6fbfc; }
+.toasts {
+  position: fixed;
+  top: 18px; right: 18px;
+  z-index: 60;
+  display: flex; flex-direction: column; gap: 10px;
+  max-width: min(360px, calc(100vw - 36px));
 }
-.social-group {
-  grid-column: 1 / -1;
-  border: 1.5px dashed #cfe0e6;
-  border-radius: 14px;
+.toast {
   padding: 12px 14px;
-  background: #f7fbfc;
+  border-radius: 12px;
+  font-weight: 700; font-size: 0.88rem;
+  background: #ffffff;
+  border-left: 5px solid var(--accent);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
 }
-.social-group summary {
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 0.85rem;
-  color: #41525f;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.social-group summary::-webkit-details-marker { display: none; }
-.social-group summary::before {
-  content: "+";
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  background: #e2f2f1;
-  color: var(--accent-ink);
-  font-weight: 800;
-}
-.social-group[open] summary::before { content: "\2013"; }
-.social-group[open] summary { margin-bottom: 12px; }
-.social-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-@media (max-width: 560px) {
-  body { padding: 16px 12px 48px; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.ok { border-left-color: var(--ok); }
+.toast.err { border-left-color: var(--err); }
+.mobile-save { display: none; }
+@media (max-width: 720px) {
+  body { padding: 16px 12px 100px; }
   .card { padding: 18px; border-radius: 16px; }
-  h1 { font-size: 1.3rem; }
-  .brand-icon { width: 46px; height: 46px; }
-  .actions button { flex: 1 1 100%; }
+  .app-header { padding: 18px; border-radius: 20px; }
+  h1 { font-size: 1.28rem; }
+  .brand-icon { width: 48px; height: 48px; border-radius: 15px; }
+  .header-tools { width: 100%; justify-content: space-between; }
+  .actions .btn { flex: 1 1 100%; }
+  body.unlocked .mobile-save {
+    display: flex;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    gap: 10px;
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.94);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -12px 30px -20px rgba(12, 74, 92, 0.5);
+    z-index: 50;
+  }
+  .mobile-save .btn { flex: 1; }
+  .table-wrap { border: 0; overflow: visible; }
+  table, thead, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tbody tr {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #ffffff;
+    margin-bottom: 10px;
+    padding: 6px 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  tbody tr:hover { background: #ffffff; }
+  td { border: 0; padding: 7px 0; display: flex; gap: 10px; }
+  td::before {
+    content: attr(data-label);
+    flex: 0 0 108px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
-  button:hover { transform: none; }
+  * { transition: none !important; animation: none !important; }
+  .btn-primary:hover { transform: none; }
 }
 </style>
 </head>
 <body>
 <header class="app-header">
-<div class="brand">
-<div class="brand-icon" aria-hidden="true">
-<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3l7 3v5.2c0 4.3-2.9 8.1-7 9.8-4.1-1.7-7-5.5-7-9.8V6l7-3z" fill="currentColor" opacity=".18"/><path d="M12 7.2v8.6M9.7 11.5h4.6M12 4l6 2.6v4.4c0 3.7-2.5 7-6 8.5-3.5-1.5-6-4.8-6-8.5V6.6L12 4z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-</div>
-<div>
-<h1 data-i18n="appTitle">NFC Emergency Self-Service</h1>
-<p class="app-subtitle" data-i18n="appSubtitle">Register people and pets with optional emergency contacts.</p>
-</div>
-</div>
-<div class="language-bar">
-<a href="/view.html" class="view-link" data-i18n="viewLink">View records</a>
-<label for="language" data-i18n="languageLabel">Language</label>
-<select id="language">
-<option value="en">English</option>
-<option value="es">Español</option>
-</select>
-</div>
+  <div class="brand">
+    <div class="brand-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3l7 3v5.2c0 4.3-2.9 8.1-7 9.8-4.1-1.7-7-5.5-7-9.8V6l7-3z" fill="currentColor" opacity=".18"/><path d="M12 7.2v8.6M9.7 11.5h4.6M12 4l6 2.6v4.4c0 3.7-2.5 7-6 8.5-3.5-1.5-6-4.8-6-8.5V6.6L12 4z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div>
+      <h1 data-i18n="appTitle">NFC Emergency Self-Service</h1>
+      <p class="app-subtitle" data-i18n="appSubtitle">Register people and pets with optional emergency contacts.</p>
+    </div>
+  </div>
+  <div class="header-tools">
+    <a href="/view.html" class="view-link">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span data-i18n="viewLink">View records</span>
+    </a>
+    <div class="lang-switch">
+      <label for="language" class="sr-only" data-i18n="languageLabel">Language</label>
+      <select id="language">
+        <option value="en">English</option>
+        <option value="es">Español</option>
+      </select>
+    </div>
+  </div>
 </header>
-<div id="gate" class="card gate">
-<div class="gate-icon" aria-hidden="true">
-<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4.5" y="10" width="15" height="10.5" rx="2.6" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7.6a4 4 0 118 0V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.6" fill="currentColor"/></svg>
-</div>
-<h2 data-i18n="unlockTitle">Unlock the form</h2>
-<p class="muted" data-i18n="gateIntro">Enter the admin PIN provided by your administrator.</p>
-<div class="field">
-<label for="pinInput" data-i18n="adminPin">Admin PIN</label>
-<input id="pinInput" type="password" autocomplete="off">
-<label class="inline-check"><input id="showPin" type="checkbox"><span data-i18n="showPin">Show PIN</span></label>
-</div>
-<div class="actions" style="justify-content: center;">
-<button id="unlockBtn" data-i18n="unlockBtn">Unlock form</button>
-</div>
-<p id="gateStatus" class="banner" hidden></p>
-</div>
-<div id="content" style="display:none">
-<div id="editBar" class="edit-bar" hidden>
-<span id="editLabel"></span>
-<a href="/form.html" data-i18n="newRecord">Create new record</a>
-</div>
-<form id="recordForm" class="card">
-<h2 class="section-title" data-i18n="tagIdentity">Tag and identity</h2>
-<div class="grid">
-<div class="field">
-<label for="tagId" data-i18n="tagId">Tag ID *</label>
-<input id="tagId" required placeholder="04a1b2c3d4e5f6">
-<span class="hint" data-i18n="tagHint">Read the ID from the card or tag.</span>
-</div>
-<div class="field">
-<label for="type" data-i18n="type">Type *</label>
-<select id="type">
-<option value="person" data-i18n="person">Person</option>
-<option value="pet" data-i18n="pet">Pet</option>
-</select>
-</div>
-<div class="field full">
-<label for="name" data-i18n="name">Name *</label>
-<input id="name" required>
-</div>
-</div>
-<div id="personFields">
-<h2 class="section-title" data-i18n="personDetails">Person details</h2>
-<div class="grid">
-<div class="field">
-<label for="p_dateOfBirth" data-i18n="dateOfBirth">Date of birth</label>
-<input id="p_dateOfBirth" type="text" inputmode="numeric" data-i18n-placeholder="datePlaceholder" placeholder="DD-MM-YYYY" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}">
-</div>
-<div class="field">
-<label for="p_sex" data-i18n="sex">Sex</label>
-<select id="p_sex">
-<option value=""></option>
-<option data-i18n="female">Female</option>
-<option data-i18n="male">Male</option>
-<option data-i18n="other">Other</option>
-<option data-i18n="preferNot">Prefer not to say</option>
-</select>
-</div>
-<div class="field">
-<label for="p_primaryLanguage" data-i18n="primaryLanguage">Primary language</label>
-<input id="p_primaryLanguage">
-</div>
-<div class="field">
-<label for="p_bloodType" data-i18n="bloodType">Blood type</label>
-<select id="p_bloodType">
-<option value=""></option>
-<option>A+</option><option>A-</option><option>B+</option><option>B-</option>
-<option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
-<option data-i18n="unknown">Unknown</option>
-</select>
-</div>
-<div class="field full">
-<label for="p_allergies" data-i18n="allergies">Allergies</label>
-<textarea id="p_allergies" data-i18n-placeholder="allergiesPlaceholder" placeholder="Medications, food, environmental"></textarea>
-</div>
-<div class="field full">
-<label for="p_medications" data-i18n="medications">Current medications</label>
-<textarea id="p_medications"></textarea>
-</div>
-<div class="field full">
-<label for="p_conditions" data-i18n="conditions">Medical conditions</label>
-<textarea id="p_conditions"></textarea>
-</div>
-<div class="field">
-<label for="p_primaryDoctor" data-i18n="primaryDoctor">Primary doctor</label>
-<input id="p_primaryDoctor">
-</div>
-<div class="field">
-<label for="p_preferredHospital" data-i18n="preferredHospital">Preferred hospital</label>
-<input id="p_preferredHospital">
-</div>
-<div class="field">
-<label for="p_insurer" data-i18n="insurer">Health insurer</label>
-<input id="p_insurer">
-</div>
-<div class="field">
-<label for="p_policyNumber" data-i18n="policyMember">Policy / member ID</label>
-<input id="p_policyNumber">
-</div>
-<div class="field">
-<label for="p_advanceDirective" data-i18n="advanceDirective">Advance directive / DNR</label>
-<select id="p_advanceDirective">
-<option value=""></option>
-<option data-i18n="yes">Yes</option><option data-i18n="no">No</option><option data-i18n="unknown">Unknown</option>
-</select>
-</div>
-<div class="field">
-<label for="p_organDonor" data-i18n="organDonor">Organ donor</label>
-<select id="p_organDonor">
-<option value=""></option>
-<option data-i18n="yes">Yes</option><option data-i18n="no">No</option><option data-i18n="unknown">Unknown</option>
-</select>
-</div>
-<div class="field">
-<label for="p_backupContact" data-i18n="backupContact">Backup contact</label>
-<input id="p_backupContact" type="tel">
-</div>
-<div class="field">
-<label for="p_photo" data-i18n="photo">Photo</label>
-<input id="p_photo" type="file" accept="image/*">
-<input id="p_photoUrl" type="hidden">
-<img id="p_preview" class="photo-preview" alt="" hidden>
-</div>
-</div>
-</div>
-<div id="petFields" style="display:none">
-<h2 class="section-title" data-i18n="petDetails">Pet details</h2>
-<div class="grid">
-<div class="field">
-<label for="t_dateOfBirth" data-i18n="dateOfBirth">Date of birth</label>
-<input id="t_dateOfBirth" type="text" inputmode="numeric" data-i18n-placeholder="datePlaceholder" placeholder="DD-MM-YYYY" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}">
-</div>
-<div class="field">
-<label for="t_species" data-i18n="species">Species</label>
-<input id="t_species" data-i18n-placeholder="speciesPlaceholder" placeholder="Dog, cat, bird...">
-</div>
-<div class="field">
-<label for="t_breed" data-i18n="breed">Breed</label>
-<input id="t_breed">
-</div>
-<div class="field">
-<label for="t_sexNeutered" data-i18n="sexNeutered">Sex / neutered</label>
-<input id="t_sexNeutered">
-</div>
-<div class="field">
-<label for="t_microchipNumber" data-i18n="microchip">Microchip number</label>
-<input id="t_microchipNumber">
-</div>
-<div class="field">
-<label for="t_vetClinic" data-i18n="vetClinic">Vet clinic</label>
-<input id="t_vetClinic">
-</div>
-<div class="field">
-<label for="t_vetPhone" data-i18n="vetPhone">Vet phone</label>
-<input id="t_vetPhone" type="tel">
-</div>
-<div class="field">
-<label for="t_rabiesVaccination" data-i18n="rabies">Rabies vaccination</label>
-<input id="t_rabiesVaccination" data-i18n-placeholder="rabiesPlaceholder" placeholder="Current / due date">
-</div>
-<div class="field full">
-<label for="t_allergies" data-i18n="allergies">Allergies</label>
-<textarea id="t_allergies"></textarea>
-</div>
-<div class="field full">
-<label for="t_medications" data-i18n="petMedications">Medications</label>
-<textarea id="t_medications"></textarea>
-</div>
-<div class="field full">
-<label for="t_conditions" data-i18n="conditions">Medical conditions</label>
-<textarea id="t_conditions"></textarea>
-</div>
-<div class="field full">
-<label for="t_diet" data-i18n="diet">Diet</label>
-<textarea id="t_diet"></textarea>
-</div>
-<div class="field full">
-<label for="t_temperament" data-i18n="temperament">Temperament / handling notes</label>
-<textarea id="t_temperament"></textarea>
-</div>
-<div class="field">
-<label for="t_insurer" data-i18n="petInsurer">Pet insurer</label>
-<input id="t_insurer">
-</div>
-<div class="field">
-<label for="t_policyNumber" data-i18n="policyNumber">Policy number</label>
-<input id="t_policyNumber">
-</div>
-<div class="field">
-<label for="t_owner" data-i18n="owner">Owner</label>
-<input id="t_owner">
-</div>
-<div class="field">
-<label for="t_ownerPhone" data-i18n="ownerPhone">Owner phone</label>
-<input id="t_ownerPhone" type="tel">
-</div>
-<div class="field">
-<label for="t_backupContact" data-i18n="backupContact">Backup contact</label>
-<input id="t_backupContact" type="tel">
-</div>
-<div class="field">
-<label for="t_photo" data-i18n="photo">Photo</label>
-<input id="t_photo" type="file" accept="image/*">
-<input id="t_photoUrl" type="hidden">
-<img id="t_preview" class="photo-preview" alt="" hidden>
-</div>
-</div>
-</div>
-<h2 class="section-title" data-i18n="emergencyContacts">Emergency contacts</h2>
-<div class="grid">
-<div class="field">
-<label for="contact1Name" data-i18n="contactName">Contact name *</label>
-<input id="contact1Name" required>
-</div>
-<div class="field">
-<label for="contact1Phone" data-i18n="contactPhone">Phone number *</label>
-<input id="contact1Phone" type="tel" required placeholder="+15551234567">
-<span class="hint" data-i18n="emergencyHint">Called by the system after a scan is confirmed.</span>
-</div>
-<details class="social-group">
-<summary data-i18n="socialTitle">Social profiles (optional)</summary>
-<div class="social-grid">
-<div class="field">
-<label for="contact1X" data-i18n="socialX">X</label>
-<input id="contact1X" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
-</div>
-<div class="field">
-<label for="contact1Instagram" data-i18n="socialInstagram">Instagram</label>
-<input id="contact1Instagram" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
-</div>
-<div class="field">
-<label for="contact1Facebook" data-i18n="socialFacebook">Facebook</label>
-<input id="contact1Facebook" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
-</div>
-</div>
-</details>
-<div class="field">
-<label for="contact2Name" data-i18n="contact2Name">Contact 2 name (optional)</label>
-<input id="contact2Name">
-</div>
-<div class="field">
-<label for="contact2Phone" data-i18n="contact2Phone">Contact 2 phone (optional)</label>
-<input id="contact2Phone" type="tel" placeholder="+15551234567">
-</div>
-<details class="social-group">
-<summary data-i18n="socialTitle">Social profiles (optional)</summary>
-<div class="social-grid">
-<div class="field">
-<label for="contact2X" data-i18n="socialX">X</label>
-<input id="contact2X" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
-</div>
-<div class="field">
-<label for="contact2Instagram" data-i18n="socialInstagram">Instagram</label>
-<input id="contact2Instagram" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
-</div>
-<div class="field">
-<label for="contact2Facebook" data-i18n="socialFacebook">Facebook</label>
-<input id="contact2Facebook" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
-</div>
-</div>
-</details>
-</div>
-<div class="actions">
-<button type="submit" data-i18n="saveBtn">Save record</button>
-<button type="reset" class="secondary" id="resetBtn" data-i18n="clearBtn">Clear form</button>
-</div>
-<p id="status" class="banner" hidden></p>
-<div id="qrSaved" class="qr-saved" hidden>
-<h3 class="section-title" data-i18n="qrTitle">QR codes</h3>
-<div class="qr-grid">
-<div class="qr-item">
-<h4 data-i18n="qrInternalLabel">Internal QR</h4>
-<img id="savedQr" class="qr" alt="">
-<a id="savedQrDownload" class="qr-download" href="#" data-i18n="downloadQr">Download QR</a>
-</div>
-<div class="qr-item">
-<h4 data-i18n="qrEmergencyLabel">Emergency QR</h4>
-<img id="savedQrEmergency" class="qr" alt="">
-<a id="savedQrEmergencyDownload" class="qr-download" href="#" data-i18n="downloadQr">Download QR</a>
-</div>
-</div>
-</div>
-</form>
-<div class="card">
-<h2 class="section-title" data-i18n="existingRecords">Existing records</h2>
-<div class="table-wrap">
-<table id="recordsTable">
-<thead><tr><th data-i18n="thTagId">Tag ID</th><th data-i18n="thType">Type</th><th data-i18n="thName">Name</th><th data-i18n="thEmergency">Emergency contact</th><th data-i18n="thDetails">Details</th></tr></thead>
-<tbody></tbody>
-</table>
-</div>
-</div>
-</div>
+
+<section id="gate" class="card gate">
+  <div class="gate-badge" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4.5" y="10" width="15" height="10.5" rx="2.6" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7.6a4 4 0 118 0V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.6" fill="currentColor"/></svg>
+  </div>
+  <h2 class="gate-title" data-i18n="unlockTitle">Unlock the form</h2>
+  <p class="gate-intro" data-i18n="gateIntro">Enter the admin PIN provided by your administrator.</p>
+  <div class="field">
+    <label for="pinInput" data-i18n="adminPin">Admin PIN</label>
+    <input id="pinInput" type="password" autocomplete="off">
+    <label class="inline-check"><input id="showPin" type="checkbox"><span data-i18n="showPin">Show PIN</span></label>
+  </div>
+  <div class="actions center">
+    <button id="unlockBtn" type="button" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 10V7.6a4 4 0 118 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5" y="10" width="14" height="10" rx="2.4" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span data-i18n="unlockBtn">Unlock form</span>
+    </button>
+  </div>
+  <p id="gateStatus" class="banner" hidden></p>
+</section>
+
+<main id="content" style="display:none">
+  <div id="editBar" class="edit-bar" hidden>
+    <span class="edit-dot"></span>
+    <span id="editLabel"></span>
+    <a href="/form.html" data-i18n="newRecord">Create new record</a>
+  </div>
+
+  <form id="recordForm">
+    <section class="card section-card">
+      <div class="section-head">
+        <div class="section-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3.6 8.2V6.4a1.8 1.8 0 011.8-1.8h2.2l1.6 1.9h8.4a1.8 1.8 0 011.8 1.8v9.3a1.8 1.8 0 01-1.8 1.8H5.4a1.8 1.8 0 01-1.8-1.8V8.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12.6" r="1.7" fill="currentColor"/></svg>
+        </div>
+        <div>
+          <h2 class="section-title" data-i18n="tagIdentity">Tag and identity</h2>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="tagId" data-i18n="tagId">Tag ID *</label>
+          <input id="tagId" required placeholder="04a1b2c3d4e5f6">
+          <span class="hint" data-i18n="tagHint">Read the ID from the card or tag.</span>
+        </div>
+        <div class="field">
+          <label data-i18n="type">Type *</label>
+          <select id="type" class="sr-only" tabindex="-1" aria-hidden="true">
+            <option value="person">Person</option>
+            <option value="pet">Pet</option>
+          </select>
+          <div class="segmented" data-select="type" role="group" aria-label="Type">
+            <button type="button" class="seg" data-value="person">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 19.5c0-3.6 2.9-5.8 6.5-5.8s6.5 2.2 6.5 5.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <span data-i18n="person">Person</span>
+            </button>
+            <button type="button" class="seg" data-value="pet">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="7" cy="9" r="1.8" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="7" r="1.8" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="9" r="1.8" stroke="currentColor" stroke-width="1.5"/><path d="M8 16.2c0-2 1.8-3.6 4-3.6s4 1.6 4 3.6c0 1.6-1.6 2.4-4 2.4s-4-.8-4-2.4z" stroke="currentColor" stroke-width="1.5"/></svg>
+              <span data-i18n="pet">Pet</span>
+            </button>
+          </div>
+        </div>
+        <div class="field full">
+          <label for="name" data-i18n="name">Name *</label>
+          <input id="name" required>
+        </div>
+      </div>
+    </section>
+
+    <div id="personFields">
+      <section class="card section-card">
+        <div class="section-head">
+          <div class="section-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.3-7-9.2A4.1 4.1 0 0112 8a4.1 4.1 0 017 2.8C19 15.7 12 20 12 20z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <h2 class="section-title" data-i18n="personDetails">Person details</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="field">
+            <label for="p_dateOfBirth" data-i18n="dateOfBirth">Date of birth</label>
+            <input id="p_dateOfBirth" type="date">
+          </div>
+          <div class="field">
+            <label data-i18n="sex">Sex</label>
+            <select id="p_sex" class="sr-only" tabindex="-1" aria-hidden="true">
+              <option value="">—</option>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Other">Other</option>
+              <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+            <div class="chips" data-select="p_sex" role="group" aria-label="Sex">
+              <button type="button" class="chip" data-value="Female"><span data-i18n="female">Female</span></button>
+              <button type="button" class="chip" data-value="Male"><span data-i18n="male">Male</span></button>
+              <button type="button" class="chip" data-value="Other"><span data-i18n="other">Other</span></button>
+              <button type="button" class="chip" data-value="Prefer not to say"><span data-i18n="preferNot">Prefer not to say</span></button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="p_primaryLanguage" data-i18n="primaryLanguage">Primary language</label>
+            <input id="p_primaryLanguage">
+          </div>
+          <div class="field">
+            <label data-i18n="bloodType">Blood type</label>
+            <select id="p_bloodType" class="sr-only" tabindex="-1" aria-hidden="true">
+              <option value="">—</option>
+              <option value="A+">A+</option><option value="A-">A-</option>
+              <option value="B+">B+</option><option value="B-">B-</option>
+              <option value="AB+">AB+</option><option value="AB-">AB-</option>
+              <option value="O+">O+</option><option value="O-">O-</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+            <div class="chips" data-select="p_bloodType" role="group" aria-label="Blood type">
+              <button type="button" class="chip" data-value="A+">A+</button>
+              <button type="button" class="chip" data-value="A-">A-</button>
+              <button type="button" class="chip" data-value="B+">B+</button>
+              <button type="button" class="chip" data-value="B-">B-</button>
+              <button type="button" class="chip" data-value="AB+">AB+</button>
+              <button type="button" class="chip" data-value="AB-">AB-</button>
+              <button type="button" class="chip" data-value="O+">O+</button>
+              <button type="button" class="chip" data-value="O-">O-</button>
+              <button type="button" class="chip" data-value="Unknown"><span data-i18n="unknown">Unknown</span></button>
+            </div>
+          </div>
+          <div class="field full">
+            <label for="p_allergies" data-i18n="allergies">Allergies</label>
+            <textarea id="p_allergies" data-i18n-placeholder="allergiesPlaceholder" placeholder="Medications, food, environmental"></textarea>
+          </div>
+          <div class="field full">
+            <label for="p_medications" data-i18n="medications">Current medications</label>
+            <textarea id="p_medications"></textarea>
+          </div>
+          <div class="field full">
+            <label for="p_conditions" data-i18n="conditions">Medical conditions</label>
+            <textarea id="p_conditions"></textarea>
+          </div>
+          <div class="field">
+            <label for="p_primaryDoctor" data-i18n="primaryDoctor">Primary doctor</label>
+            <input id="p_primaryDoctor">
+          </div>
+          <div class="field">
+            <label for="p_preferredHospital" data-i18n="preferredHospital">Preferred hospital</label>
+            <input id="p_preferredHospital">
+          </div>
+          <div class="field">
+            <label for="p_insurer" data-i18n="insurer">Health insurer</label>
+            <input id="p_insurer">
+          </div>
+          <div class="field">
+            <label for="p_policyNumber" data-i18n="policyMember">Policy / member ID</label>
+            <input id="p_policyNumber">
+          </div>
+          <div class="field">
+            <label data-i18n="advanceDirective">Advance directive / DNR</label>
+            <select id="p_advanceDirective" class="sr-only" tabindex="-1" aria-hidden="true">
+              <option value="">—</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+            <div class="chips switch-chips" data-select="p_advanceDirective" role="group" aria-label="Advance directive">
+              <button type="button" class="chip" data-value="Yes"><span data-i18n="yes">Yes</span></button>
+              <button type="button" class="chip" data-value="No"><span data-i18n="no">No</span></button>
+              <button type="button" class="chip" data-value="Unknown"><span data-i18n="unknown">Unknown</span></button>
+            </div>
+          </div>
+          <div class="field">
+            <label data-i18n="organDonor">Organ donor</label>
+            <select id="p_organDonor" class="sr-only" tabindex="-1" aria-hidden="true">
+              <option value="">—</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+            <div class="chips switch-chips" data-select="p_organDonor" role="group" aria-label="Organ donor">
+              <button type="button" class="chip" data-value="Yes"><span data-i18n="yes">Yes</span></button>
+              <button type="button" class="chip" data-value="No"><span data-i18n="no">No</span></button>
+              <button type="button" class="chip" data-value="Unknown"><span data-i18n="unknown">Unknown</span></button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="p_backupContact" data-i18n="backupContact">Backup contact</label>
+            <input id="p_backupContact" type="tel">
+          </div>
+          <div class="field full details-photo">
+            <label data-i18n="photo">Photo</label>
+            <div class="dropzone" data-drop="p">
+              <input id="p_photo" type="file" accept="image/*" class="sr-only">
+              <input id="p_photoUrl" type="hidden">
+              <div class="dropzone-inner">
+                <img id="p_preview" class="avatar-preview" alt="" hidden>
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.8A2.3 2.3 0 016.3 6.5h1.2l1.3-1.7h6.4l1.3 1.7h1.2A2.3 2.3 0 0120 8.8v8.4a2.3 2.3 0 01-2.3 2.3H6.3A2.3 2.3 0 014 17.2V8.8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12.8" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
+                </div>
+                <p class="dropzone-title" data-i18n="photoDrop">Drag &amp; drop a photo or click to choose</p>
+                <p class="dropzone-hint" data-i18n="photoHint">JPG or PNG, up to 5 MB</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="petFields" style="display:none">
+      <section class="card section-card">
+        <div class="section-head">
+          <div class="section-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="7" cy="9" r="1.8" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="7" r="1.8" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="9" r="1.8" stroke="currentColor" stroke-width="1.5"/><path d="M8 16.2c0-2 1.8-3.6 4-3.6s4 1.6 4 3.6c0 1.6-1.6 2.4-4 2.4s-4-.8-4-2.4z" stroke="currentColor" stroke-width="1.5"/></svg>
+          </div>
+          <div>
+            <h2 class="section-title" data-i18n="petDetails">Pet details</h2>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="field">
+            <label for="t_dateOfBirth" data-i18n="dateOfBirth">Date of birth</label>
+            <input id="t_dateOfBirth" type="date">
+          </div>
+          <div class="field">
+            <label for="t_species" data-i18n="species">Species</label>
+            <select id="t_species">
+              <option value="" data-i18n="selectOption">Select</option>
+              <option value="Dog" data-i18n="speciesDog">Dog</option>
+              <option value="Cat" data-i18n="speciesCat">Cat</option>
+              <option value="Bird" data-i18n="speciesBird">Bird</option>
+              <option value="Other" data-i18n="speciesOther">Other</option>
+            </select>
+          </div>
+          <div class="field" id="speciesOtherField" hidden>
+            <label for="t_speciesOther" data-i18n="speciesSpecify">Specify species</label>
+            <input id="t_speciesOther">
+          </div>
+          <div class="field">
+            <label for="t_breed" data-i18n="breed">Breed</label>
+            <input id="t_breed">
+          </div>
+          <div class="field">
+            <label for="t_sexNeutered" data-i18n="sex">Sex</label>
+            <select id="t_sexNeutered">
+              <option value="" data-i18n="selectOption">Select</option>
+              <option value="Male" data-i18n="male">Male</option>
+              <option value="Female" data-i18n="female">Female</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="t_microchipNumber" data-i18n="microchip">Microchip number</label>
+            <input id="t_microchipNumber">
+          </div>
+          <div class="field">
+            <label for="t_vetClinic" data-i18n="vetClinic">Vet clinic</label>
+            <input id="t_vetClinic">
+          </div>
+          <div class="field">
+            <label for="t_vetPhone" data-i18n="vetPhone">Vet phone</label>
+            <input id="t_vetPhone" type="tel">
+          </div>
+          <div class="field full">
+            <label data-i18n="vaccinations">Vaccinations</label>
+            <div class="vaccine-list" id="vaccineList"></div>
+            <div class="vaccine-add">
+              <select id="vaccinePick" aria-label="Vaccine"></select>
+              <input id="vaccineDate" type="date" aria-label="Vaccination date">
+              <button type="button" class="btn btn-ghost" id="addVaccine" data-i18n="addVaccine">Add</button>
+            </div>
+            <div class="vaccine-custom" id="vaccineCustomWrap" hidden>
+              <input id="vaccineCustom" data-i18n-placeholder="customVaccinePlaceholder" placeholder="Vaccine name">
+            </div>
+            <p class="hint" data-i18n="vaccineHint">Pick a vaccine, set the date it was given, then Add.</p>
+          </div>
+          <div class="field full">
+            <label for="t_allergies" data-i18n="allergies">Allergies</label>
+            <textarea id="t_allergies"></textarea>
+          </div>
+          <div class="field full">
+            <label for="t_medications" data-i18n="petMedications">Medications</label>
+            <textarea id="t_medications"></textarea>
+          </div>
+          <div class="field full">
+            <label for="t_conditions" data-i18n="conditions">Medical conditions</label>
+            <textarea id="t_conditions"></textarea>
+          </div>
+          <div class="field full">
+            <label for="t_diet" data-i18n="diet">Diet</label>
+            <textarea id="t_diet"></textarea>
+          </div>
+          <div class="field full">
+            <label for="t_temperament" data-i18n="temperament">Temperament / handling notes</label>
+            <textarea id="t_temperament"></textarea>
+          </div>
+          <div class="field">
+            <label for="t_insurer" data-i18n="petInsurer">Pet insurer</label>
+            <input id="t_insurer">
+          </div>
+          <div class="field">
+            <label for="t_policyNumber" data-i18n="policyNumber">Policy number</label>
+            <input id="t_policyNumber">
+          </div>
+          <div class="field full details-photo">
+            <label data-i18n="photo">Photo</label>
+            <div class="dropzone" data-drop="t">
+              <input id="t_photo" type="file" accept="image/*" class="sr-only">
+              <input id="t_photoUrl" type="hidden">
+              <div class="dropzone-inner">
+                <img id="t_preview" class="avatar-preview" alt="" hidden>
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.8A2.3 2.3 0 016.3 6.5h1.2l1.3-1.7h6.4l1.3 1.7h1.2A2.3 2.3 0 0120 8.8v8.4a2.3 2.3 0 01-2.3 2.3H6.3A2.3 2.3 0 014 17.2V8.8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12.8" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
+                </div>
+                <p class="dropzone-title" data-i18n="photoDrop">Drag &amp; drop a photo or click to choose</p>
+                <p class="dropzone-hint" data-i18n="photoHint">JPG or PNG, up to 5 MB</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card section-card">
+      <div class="section-head">
+        <div class="section-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6.5 4.5h3.2l1.4 3.2-1.7 1.6a11 11 0 004.8 4.8l1.6-1.7 3.2 1.4v3.2a2 2 0 01-2.2 2A15.5 15.5 0 014.5 6.7a2 2 0 012-2.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <h2 class="section-title" data-i18n="emergencyContacts">Emergency contacts</h2>
+        </div>
+      </div>
+      <div class="contact-block">
+        <div class="contact-head"><span class="contact-badge">1</span><span data-i18n="emergencyContact">Emergency contact *</span></div>
+        <div class="grid">
+          <div class="field">
+            <label for="contact1Name" data-i18n="contactName">Contact name *</label>
+            <input id="contact1Name" required>
+          </div>
+          <div class="field">
+            <label for="contact1Phone" data-i18n="contactPhone">Phone number *</label>
+            <input id="contact1Phone" type="tel" required placeholder="+15551234567">
+            <span class="hint" data-i18n="emergencyHint">Called by the system after a scan is confirmed.</span>
+          </div>
+        </div>
+        <details class="social-group">
+          <summary>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6" cy="12" r="2.2" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="6" r="2.2" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="18" r="2.2" stroke="currentColor" stroke-width="1.6"/><path d="M8 11l8-4M8 13l8 4" stroke="currentColor" stroke-width="1.6"/></svg>
+            <span data-i18n="socialTitle">Social profiles (optional)</span>
+          </summary>
+          <div class="social-grid">
+            <div class="field">
+              <label for="contact1X" data-i18n="socialX">X</label>
+              <div class="icon-field">
+                <span class="icon-field-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 3h3l-6.6 7.6L21.7 21h-6l-4.7-6.1L5.6 21H2.5l7-8L2.3 3h6.1l4.2 5.6L17.5 3zm-1 16h1.7L7.6 4.8H5.8L16.5 19z"/></svg></span>
+                <input id="contact1X" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
+              </div>
+            </div>
+            <div class="field">
+              <label for="contact1Instagram" data-i18n="socialInstagram">Instagram</label>
+              <div class="icon-field">
+                <span class="icon-field-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.4" stroke="currentColor" stroke-width="1.6"/><circle cx="16.6" cy="7.4" r="1" fill="currentColor"/></svg></span>
+                <input id="contact1Instagram" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
+              </div>
+            </div>
+            <div class="field">
+              <label for="contact1Facebook" data-i18n="socialFacebook">Facebook</label>
+              <div class="icon-field">
+                <span class="icon-field-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.4c0-.8.3-1.4 1.5-1.4h1.4V5.5c-.7-.1-1.6-.2-2.5-.2-2.5 0-4.1 1.5-4.1 4.2v2.3H7.4V14h2.4v7h3.7z"/></svg></span>
+                <input id="contact1Facebook" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="contact-block">
+        <div class="contact-head"><span class="contact-badge">2</span><span data-i18n="contact2Name">Contact 2 name (optional)</span></div>
+        <div class="grid">
+          <div class="field">
+            <label for="contact2Name" data-i18n="contact2Name">Contact 2 name (optional)</label>
+            <input id="contact2Name">
+          </div>
+          <div class="field">
+            <label for="contact2Phone" data-i18n="contact2Phone">Contact 2 phone (optional)</label>
+            <input id="contact2Phone" type="tel" placeholder="+15551234567">
+          </div>
+        </div>
+        <details class="social-group">
+          <summary>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6" cy="12" r="2.2" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="6" r="2.2" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="18" r="2.2" stroke="currentColor" stroke-width="1.6"/><path d="M8 11l8-4M8 13l8 4" stroke="currentColor" stroke-width="1.6"/></svg>
+            <span data-i18n="socialTitle">Social profiles (optional)</span>
+          </summary>
+          <div class="social-grid">
+            <div class="field">
+              <label for="contact2X" data-i18n="socialX">X</label>
+              <div class="icon-field">
+                <span class="icon-field-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 3h3l-6.6 7.6L21.7 21h-6l-4.7-6.1L5.6 21H2.5l7-8L2.3 3h6.1l4.2 5.6L17.5 3zm-1 16h1.7L7.6 4.8H5.8L16.5 19z"/></svg></span>
+                <input id="contact2X" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
+              </div>
+            </div>
+            <div class="field">
+              <label for="contact2Instagram" data-i18n="socialInstagram">Instagram</label>
+              <div class="icon-field">
+                <span class="icon-field-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.4" stroke="currentColor" stroke-width="1.6"/><circle cx="16.6" cy="7.4" r="1" fill="currentColor"/></svg></span>
+                <input id="contact2Instagram" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
+              </div>
+            </div>
+            <div class="field">
+              <label for="contact2Facebook" data-i18n="socialFacebook">Facebook</label>
+              <div class="icon-field">
+                <span class="icon-field-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.4c0-.8.3-1.4 1.5-1.4h1.4V5.5c-.7-.1-1.6-.2-2.5-.2-2.5 0-4.1 1.5-4.1 4.2v2.3H7.4V14h2.4v7h3.7z"/></svg></span>
+                <input id="contact2Facebook" data-i18n-placeholder="socialPlaceholder" placeholder="@handle or full link">
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="card section-card">
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="saveBtn">Save record</span>
+        </button>
+        <button type="reset" class="btn btn-ghost" id="resetBtn">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M9.5 7V5.4A1.4 1.4 0 0110.9 4h2.2a1.4 1.4 0 011.4 1.4V7M7 7l.8 11.2A1.8 1.8 0 009.6 20h4.8a1.8 1.8 0 001.8-1.8L17 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="clearBtn">Clear form</span>
+        </button>
+      </div>
+      <p id="status" class="banner" hidden></p>
+      <div id="qrSaved" class="qr-saved" hidden>
+        <div class="success-check" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h3 class="success-title" data-i18n="successTitle">Record saved</h3>
+        <p class="success-hint" data-i18n="successHint">Download or print the QR codes for this tag.</p>
+        <div class="qr-grid">
+          <div class="qr-item">
+            <h4 data-i18n="qrInternalLabel">Internal QR</h4>
+            <img id="savedQr" class="qr" alt="">
+            <a id="savedQrDownload" class="qr-download" href="#" data-i18n="downloadQr">Download QR</a>
+          </div>
+          <div class="qr-item">
+            <h4 data-i18n="qrEmergencyLabel">Emergency QR</h4>
+            <img id="savedQrEmergency" class="qr" alt="">
+            <a id="savedQrEmergencyDownload" class="qr-download" href="#" data-i18n="downloadQr">Download QR</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </form>
+
+  <section class="card section-card">
+    <div class="section-head">
+      <div class="section-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <h2 class="section-title" data-i18n="existingRecords">Existing records</h2>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="recordsTable">
+        <thead><tr><th data-i18n="thTagId">Tag ID</th><th data-i18n="thType">Type</th><th data-i18n="thName">Name</th><th data-i18n="thEmergency">Emergency contact</th><th data-i18n="thDetails">Details</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div class="mobile-save" role="group">
+  <button type="button" class="btn btn-primary" id="mobileSave"><span data-i18n="saveBtn">Save record</span></button>
+  <button type="button" class="btn btn-ghost" id="mobileClear"><span data-i18n="clearBtn">Clear form</span></button>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
 <script src="/social.js"></script>
 <script>
 const translations = {
@@ -649,7 +1018,7 @@ const translations = {
     personDetails: 'Person details',
     dateOfBirth: 'Date of birth',
     datePlaceholder: 'DD-MM-YYYY',
-    dateInvalid: 'Date must be DD-MM-YYYY',
+    dateInvalid: 'Invalid date',
     sex: 'Sex',
     female: 'Female',
     male: 'Male',
@@ -673,16 +1042,45 @@ const translations = {
     backupContact: 'Backup contact',
     photoUrl: 'Photo URL',
     photo: 'Photo',
+    photoDrop: 'Drag & drop a photo or click to choose',
+    photoHint: 'JPG or PNG, up to 5 MB',
     petDetails: 'Pet details',
     species: 'Species',
-    speciesPlaceholder: 'Dog, cat, bird...',
+    selectOption: 'Select',
+    speciesDog: 'Dog',
+    speciesCat: 'Cat',
+    speciesBird: 'Bird',
+    speciesOther: 'Other',
+    speciesSpecify: 'Specify species',
     breed: 'Breed',
     sexNeutered: 'Sex / neutered',
     microchip: 'Microchip number',
     vetClinic: 'Vet clinic',
     vetPhone: 'Vet phone',
-    rabies: 'Rabies vaccination',
-    rabiesPlaceholder: 'Current / due date',
+    vaccinations: 'Vaccinations',
+    vaccineHint: 'Pick a vaccine, set the date it was given, then Add.',
+    selectVaccine: 'Select a vaccine',
+    addVaccine: 'Add',
+    customVaccineOption: 'Other (specify)',
+    customVaccinePlaceholder: 'Vaccine name',
+    remove: 'Remove',
+    noVaccines: 'No vaccines added yet.',
+    noDate: 'No date',
+    vaccineRabies: 'Rabies',
+    vaccineDistemper: 'Distemper',
+    vaccineParvovirus: 'Parvovirus',
+    vaccineHepatitis: 'Hepatitis (Adenovirus)',
+    vaccineParainfluenza: 'Parainfluenza',
+    vaccineLeptospirosis: 'Leptospirosis',
+    vaccineBordetella: 'Bordetella',
+    vaccineCoronavirus: 'Canine coronavirus',
+    vaccineGiardia: 'Giardia',
+    vaccineLyme: 'Lyme (Borrelia)',
+    vaccinePanleukopenia: 'Feline panleukopenia',
+    vaccineCalicivirus: 'Calicivirus',
+    vaccineHerpesvirus: 'Herpesvirus',
+    vaccineFeLV: 'Feline leukemia (FeLV)',
+    vaccineChlamydia: 'Chlamydia',
     petMedications: 'Medications',
     diet: 'Diet',
     temperament: 'Temperament / handling notes',
@@ -701,6 +1099,8 @@ const translations = {
     emergencyHint: 'Called by the system after a scan is confirmed.',
     saveBtn: 'Save record',
     clearBtn: 'Clear form',
+    successTitle: 'Record saved',
+    successHint: 'Download or print the QR codes for this tag.',
     existingRecords: 'Existing records',
     thTagId: 'Tag ID',
     thType: 'Type',
@@ -745,7 +1145,7 @@ const translations = {
     personDetails: 'Datos de la persona',
     dateOfBirth: 'Fecha de nacimiento',
     datePlaceholder: 'DD-MM-YYYY',
-    dateInvalid: 'La fecha debe ser DD-MM-YYYY',
+    dateInvalid: 'Fecha inválida',
     sex: 'Sexo',
     female: 'Femenino',
     male: 'Masculino',
@@ -769,16 +1169,45 @@ const translations = {
     backupContact: 'Contacto alterno',
     photoUrl: 'URL de foto',
     photo: 'Foto',
+    photoDrop: 'Arrastra una foto o haz clic para elegir',
+    photoHint: 'JPG o PNG, hasta 5 MB',
     petDetails: 'Datos de la mascota',
     species: 'Especie',
-    speciesPlaceholder: 'Perro, gato, ave...',
+    selectOption: 'Seleccione',
+    speciesDog: 'Perro',
+    speciesCat: 'Gato',
+    speciesBird: 'Pájaro',
+    speciesOther: 'Otro',
+    speciesSpecify: 'Especifique la especie',
     breed: 'Raza',
     sexNeutered: 'Sexo / esterilizado',
     microchip: 'Número de microchip',
     vetClinic: 'Clínica veterinaria',
     vetPhone: 'Teléfono del veterinario',
-    rabies: 'Vacunación contra la rabia',
-    rabiesPlaceholder: 'Vigente / fecha de vencimiento',
+    vaccinations: 'Vacunas',
+    vaccineHint: 'Elige una vacuna, indica la fecha en que fue aplicada y pulsa Agregar.',
+    selectVaccine: 'Selecciona una vacuna',
+    addVaccine: 'Agregar',
+    customVaccineOption: 'Otra (especificar)',
+    customVaccinePlaceholder: 'Nombre de la vacuna',
+    remove: 'Quitar',
+    noVaccines: 'Aún no hay vacunas agregadas.',
+    noDate: 'Sin fecha',
+    vaccineRabies: 'Rabia',
+    vaccineDistemper: 'Moquillo',
+    vaccineParvovirus: 'Parvovirus',
+    vaccineHepatitis: 'Hepatitis (Adenovirus)',
+    vaccineParainfluenza: 'Parainfluenza',
+    vaccineLeptospirosis: 'Leptospirosis',
+    vaccineBordetella: 'Bordetella',
+    vaccineCoronavirus: 'Coronavirus canino',
+    vaccineGiardia: 'Giardia',
+    vaccineLyme: 'Lyme (Borrelia)',
+    vaccinePanleukopenia: 'Panleucopenia felina',
+    vaccineCalicivirus: 'Calicivirus felino',
+    vaccineHerpesvirus: 'Herpesvirus felino',
+    vaccineFeLV: 'Leucemia felina (FeLV)',
+    vaccineChlamydia: 'Clamidia',
     petMedications: 'Medicamentos',
     diet: 'Dieta',
     temperament: 'Temperamento / notas de manejo',
@@ -797,6 +1226,8 @@ const translations = {
     emergencyHint: 'El sistema lo llama después de confirmar un escaneo.',
     saveBtn: 'Guardar registro',
     clearBtn: 'Limpiar formulario',
+    successTitle: 'Registro guardado',
+    successHint: 'Descargue o imprima los códigos QR de esta etiqueta.',
     existingRecords: 'Registros existentes',
     thTagId: 'ID de etiqueta',
     thType: 'Tipo',
@@ -813,11 +1244,150 @@ const translations = {
 
 let currentLang = 'en';
 let currentEditId = '';
+let unlockedPin = '';
 const gate = document.getElementById('gate');
 const content = document.getElementById('content');
+const personFields = document.getElementById('personFields');
+const petFields = document.getElementById('petFields');
 
 function t(key) {
   return translations[currentLang][key] || translations.en[key] || key;
+}
+
+const legacyChoiceMap = {
+  'F': 'Female',
+  'M': 'Male',
+  'Femenino': 'Female',
+  'Masculino': 'Male',
+  'Otro': 'Other',
+  'Prefiero no decirlo': 'Prefer not to say',
+  'Sí': 'Yes',
+  'Si': 'Yes',
+  'Desconocido': 'Unknown',
+  'Perro': 'Dog',
+  'Gato': 'Cat',
+  'Pájaro': 'Bird',
+  'Pajaro': 'Bird',
+  'Ave': 'Bird',
+  'Macho': 'Male',
+  'Hembra': 'Female'
+};
+
+const VACCINE_CATALOG = {
+  Dog: ['Rabies', 'Distemper', 'Parvovirus', 'Hepatitis', 'Parainfluenza', 'Leptospirosis', 'Bordetella', 'Coronavirus', 'Giardia', 'Lyme'],
+  Cat: ['Rabies', 'Panleukopenia', 'Calicivirus', 'Herpesvirus', 'FeLV', 'Chlamydia', 'Bordetella'],
+  Other: ['Rabies']
+};
+const ALL_VACCINES = new Set(Object.values(VACCINE_CATALOG).flat());
+let vaccinations = [];
+
+function isoToDmy(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  return match ? match[3] + '-' + match[2] + '-' + match[1] : '';
+}
+
+function dmyToIso(value) {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value || '');
+  return match ? match[3] + '-' + match[2] + '-' + match[1] : '';
+}
+
+function vaccineLabel(name) {
+  return ALL_VACCINES.has(name) ? t('vaccine' + name) : name;
+}
+
+function syncChoiceGroup(group) {
+  const select = document.getElementById(group.dataset.select);
+  if (!select) return;
+  const value = select.value;
+  group.querySelectorAll('[data-value]').forEach((button) => {
+    const active = button.dataset.value === value;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
+
+function syncAllChoices() {
+  document.querySelectorAll('.chips[data-select], .segmented[data-select]').forEach(syncChoiceGroup);
+}
+
+function updateSpeciesUI() {
+  const select = document.getElementById('t_species');
+  const wrap = document.getElementById('speciesOtherField');
+  if (!select || !wrap) return;
+  wrap.hidden = select.value !== 'Other';
+  rebuildVaccineOptions(select.value);
+}
+
+function rebuildVaccineOptions(species) {
+  const pick = document.getElementById('vaccinePick');
+  if (!pick) return;
+  const previous = pick.value;
+  const list = VACCINE_CATALOG[species] || VACCINE_CATALOG.Other;
+  pick.innerHTML = '';
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = t('selectVaccine');
+  pick.appendChild(placeholder);
+  list.forEach((name) => {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = vaccineLabel(name);
+    pick.appendChild(option);
+  });
+  const custom = document.createElement('option');
+  custom.value = '__custom__';
+  custom.textContent = t('customVaccineOption');
+  pick.appendChild(custom);
+  if (previous === '' || previous === '__custom__' || list.includes(previous)) pick.value = previous;
+}
+
+function renderVaccinations() {
+  const list = document.getElementById('vaccineList');
+  if (!list) return;
+  list.innerHTML = '';
+  if (!vaccinations.length) {
+    const empty = document.createElement('p');
+    empty.className = 'hint';
+    empty.textContent = t('noVaccines');
+    list.appendChild(empty);
+    return;
+  }
+  vaccinations.forEach((item, index) => {
+    const row = document.createElement('div');
+    row.className = 'vaccine-row';
+    const name = document.createElement('span');
+    name.className = 'vaccine-name';
+    name.textContent = vaccineLabel(item.name);
+    const date = document.createElement('span');
+    date.className = 'vaccine-date';
+    date.textContent = item.date || t('noDate');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'vaccine-remove';
+    remove.setAttribute('aria-label', t('remove'));
+    remove.title = t('remove');
+    remove.textContent = '\u00d7';
+    remove.addEventListener('click', () => {
+      vaccinations.splice(index, 1);
+      renderVaccinations();
+    });
+    row.append(name, date, remove);
+    list.appendChild(row);
+  });
+}
+
+function loadVaccinations(details) {
+  vaccinations = [];
+  if (Array.isArray(details.vaccinations)) {
+    details.vaccinations.forEach((item) => {
+      if (item && item.name) vaccinations.push({ name: String(item.name), date: String(item.date || '') });
+    });
+  } else if (details.rabiesVaccination) {
+    const raw = String(details.rabiesVaccination);
+    const date = /^\d{2}-\d{2}-\d{4}$/.test(raw) ? raw : '';
+    vaccinations.push({ name: date ? 'Rabies' : raw, date });
+  }
+  renderVaccinations();
 }
 
 function applyLanguage(lang) {
@@ -832,18 +1402,41 @@ function applyLanguage(lang) {
   });
   document.getElementById('language').value = lang;
   if (currentEditId) document.getElementById('editLabel').textContent = t('editing') + ': ' + currentEditId;
+  syncAllChoices();
+  const speciesSelect = document.getElementById('t_species');
+  if (speciesSelect) {
+    rebuildVaccineOptions(speciesSelect.value);
+    renderVaccinations();
+  }
+}
+
+function showToast(message, ok) {
+  const box = document.getElementById('toasts');
+  if (!box) return;
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + (ok ? 'ok' : 'err');
+  toast.textContent = message;
+  box.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('show'));
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 4200);
+}
+
+function showMessage(id, message, ok) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.textContent = message;
+    el.hidden = false;
+    el.className = 'banner ' + (ok ? 'ok' : 'err');
+  }
+  showToast(message, ok);
 }
 
 document.getElementById('language').addEventListener('change', (event) => {
   applyLanguage(event.target.value);
 });
-
-function showMessage(id, message, ok) {
-  const el = document.getElementById(id);
-  el.textContent = message;
-  el.hidden = false;
-  el.className = 'banner ' + (ok ? 'ok' : 'err');
-}
 
 document.getElementById('showPin').addEventListener('change', (event) => {
   document.getElementById('pinInput').type = event.target.checked ? 'text' : 'password';
@@ -861,6 +1454,7 @@ document.getElementById('unlockBtn').addEventListener('click', async () => {
       unlockedPin = pin;
       gate.style.display = 'none';
       content.style.display = 'block';
+      document.body.classList.add('unlocked');
       document.getElementById('gateStatus').hidden = true;
       loadRecords();
       const editId = new URLSearchParams(window.location.search).get('tagId');
@@ -872,8 +1466,6 @@ document.getElementById('unlockBtn').addEventListener('click', async () => {
     showMessage('gateStatus', t('errorPrefix') + error.message, false);
   }
 });
-
-let unlockedPin = '';
 
 function toggleTypeFields(type) {
   const isPerson = type === 'person';
@@ -929,13 +1521,49 @@ async function loadForEdit(tagId) {
     const details = record.details || {};
     const prefix = type === 'person' ? 'p_' : 't_';
     Object.keys(details).forEach((key) => {
+      if (key === 'vaccinations' || key === 'rabiesVaccination' || key === 'species') return;
       const el = document.getElementById(prefix + key);
-      if (el) el.value = details[key] == null ? '' : details[key];
+      if (!el) return;
+      let value = details[key] == null ? '' : details[key];
+      if (el.type === 'date') {
+        el.value = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : dmyToIso(value);
+        return;
+      }
+      if (el.tagName === 'SELECT' && value && !Array.from(el.options).some((option) => option.value === value)) {
+        value = legacyChoiceMap[value] || value;
+      }
+      el.value = value;
     });
+    if (type === 'pet') {
+      const speciesSelect = document.getElementById('t_species');
+      const speciesOther = document.getElementById('t_speciesOther');
+      const storedSpecies = details.species ? String(details.species) : '';
+      const mappedSpecies = legacyChoiceMap[storedSpecies] || storedSpecies;
+      if (speciesSelect && speciesOther) {
+        if (['Dog', 'Cat', 'Bird'].includes(mappedSpecies)) {
+          speciesSelect.value = mappedSpecies;
+          speciesOther.value = '';
+        } else if (mappedSpecies === 'Other') {
+          speciesSelect.value = 'Other';
+          speciesOther.value = '';
+        } else if (storedSpecies) {
+          speciesSelect.value = 'Other';
+          speciesOther.value = storedSpecies;
+        } else {
+          speciesSelect.value = '';
+          speciesOther.value = '';
+        }
+      }
+      updateSpeciesUI();
+      loadVaccinations(details);
+    }
+    syncAllChoices();
     const preview = document.getElementById(prefix + 'preview');
     if (preview && details.photoUrl) {
       preview.src = details.photoUrl;
       preview.hidden = false;
+      const zone = preview.closest('.dropzone');
+      if (zone) zone.classList.add('has-photo');
     }
   } catch (error) {
     showMessage('status', t('errorPrefix') + error.message, false);
@@ -958,6 +1586,8 @@ async function uploadPhoto(file, prefix) {
     const preview = document.getElementById(prefix + '_preview');
     preview.src = result.url;
     preview.hidden = false;
+    const zone = preview.closest('.dropzone');
+    if (zone) zone.classList.add('has-photo');
     showMessage('status', result.url, true);
   } catch (error) {
     showMessage('status', t('errorPrefix') + error.message, false);
@@ -972,12 +1602,101 @@ document.getElementById('t_photo').addEventListener('change', (event) => {
   if (event.target.files[0]) uploadPhoto(event.target.files[0], 't');
 });
 
-const personFields = document.getElementById('personFields');
-const petFields = document.getElementById('petFields');
 document.getElementById('type').addEventListener('change', (event) => {
   const isPerson = event.target.value === 'person';
   personFields.style.display = isPerson ? 'block' : 'none';
   petFields.style.display = isPerson ? 'none' : 'block';
+  syncAllChoices();
+});
+
+document.getElementById('t_species').addEventListener('change', updateSpeciesUI);
+
+document.getElementById('vaccinePick').addEventListener('change', (event) => {
+  document.getElementById('vaccineCustomWrap').hidden = event.target.value !== '__custom__';
+});
+
+document.getElementById('addVaccine').addEventListener('click', () => {
+  const pick = document.getElementById('vaccinePick');
+  let name = pick.value;
+  if (name === '__custom__') name = valueOf('vaccineCustom').trim();
+  if (!name) {
+    showToast(t('selectVaccine'), false);
+    return;
+  }
+  const date = isoToDmy(valueOf('vaccineDate'));
+  vaccinations.push({ name, date });
+  renderVaccinations();
+  document.getElementById('vaccineCustom').value = '';
+  document.getElementById('vaccineDate').value = '';
+  document.getElementById('vaccineCustomWrap').hidden = true;
+  pick.value = '';
+});
+
+document.querySelectorAll('.chips[data-select], .segmented[data-select]').forEach((group) => {
+  const select = document.getElementById(group.dataset.select);
+  if (!select) return;
+  const toggleable = group.classList.contains('chips');
+  group.querySelectorAll('[data-value]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const value = button.dataset.value;
+      select.value = toggleable && select.value === value ? '' : value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      syncChoiceGroup(group);
+    });
+  });
+  syncChoiceGroup(group);
+});
+
+document.querySelectorAll('.dropzone[data-drop]').forEach((zone) => {
+  const prefix = zone.dataset.drop;
+  const input = document.getElementById(prefix + '_photo');
+  if (!input) return;
+  zone.addEventListener('click', (event) => {
+    if (event.target === input) return;
+    input.click();
+  });
+  ['dragenter', 'dragover'].forEach((name) => {
+    zone.addEventListener(name, (event) => {
+      event.preventDefault();
+      zone.classList.add('is-drag');
+    });
+  });
+  ['dragleave', 'dragend'].forEach((name) => {
+    zone.addEventListener(name, (event) => {
+      event.preventDefault();
+      zone.classList.remove('is-drag');
+    });
+  });
+  zone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    zone.classList.remove('is-drag');
+    const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    if (!file) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+});
+
+document.getElementById('mobileSave').addEventListener('click', () => {
+  document.getElementById('recordForm').requestSubmit();
+});
+
+document.getElementById('mobileClear').addEventListener('click', () => {
+  document.getElementById('recordForm').reset();
+  document.getElementById('status').hidden = true;
+});
+
+document.getElementById('recordForm').addEventListener('reset', () => {
+  setTimeout(() => {
+    vaccinations = [];
+    renderVaccinations();
+    updateSpeciesUI();
+    document.getElementById('vaccineCustomWrap').hidden = true;
+    syncAllChoices();
+    toggleTypeFields(document.getElementById('type').value);
+  }, 0);
 });
 
 function valueOf(id) {
@@ -987,7 +1706,7 @@ function valueOf(id) {
 function buildDetails(type) {
   if (type === 'person') {
     return {
-      dateOfBirth: valueOf('p_dateOfBirth'),
+      dateOfBirth: isoToDmy(valueOf('p_dateOfBirth')),
       sex: valueOf('p_sex'),
       primaryLanguage: valueOf('p_primaryLanguage'),
       bloodType: valueOf('p_bloodType'),
@@ -1004,15 +1723,17 @@ function buildDetails(type) {
       photoUrl: valueOf('p_photoUrl')
     };
   }
+  const speciesSelect = document.getElementById('t_species');
+  const species = speciesSelect.value === 'Other' ? valueOf('t_speciesOther') : speciesSelect.value;
   return {
-    dateOfBirth: valueOf('t_dateOfBirth'),
-    species: valueOf('t_species'),
+    dateOfBirth: isoToDmy(valueOf('t_dateOfBirth')),
+    species,
     breed: valueOf('t_breed'),
     sexNeutered: valueOf('t_sexNeutered'),
     microchipNumber: valueOf('t_microchipNumber'),
     vetClinic: valueOf('t_vetClinic'),
     vetPhone: valueOf('t_vetPhone'),
-    rabiesVaccination: valueOf('t_rabiesVaccination'),
+    vaccinations: vaccinations.filter((item) => item.name).map((item) => ({ name: item.name, date: item.date || '' })),
     allergies: valueOf('t_allergies'),
     medications: valueOf('t_medications'),
     conditions: valueOf('t_conditions'),
@@ -1020,9 +1741,6 @@ function buildDetails(type) {
     temperament: valueOf('t_temperament'),
     insurer: valueOf('t_insurer'),
     policyNumber: valueOf('t_policyNumber'),
-    owner: valueOf('t_owner'),
-    ownerPhone: valueOf('t_ownerPhone'),
-    backupContact: valueOf('t_backupContact'),
     photoUrl: valueOf('t_photoUrl')
   };
 }
@@ -1052,7 +1770,7 @@ document.getElementById('recordForm').addEventListener('submit', async (event) =
     return;
   }
   const dob = valueOf(type === 'person' ? 'p_dateOfBirth' : 't_dateOfBirth');
-  if (dob && !/^\d{2}-\d{2}-\d{4}$/.test(dob)) {
+  if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
     showMessage('status', t('dateInvalid'), false);
     return;
   }
@@ -1123,10 +1841,12 @@ async function loadRecords() {
     const records = await response.json();
     const tbody = document.querySelector('#recordsTable tbody');
     tbody.innerHTML = '';
+    const labels = [t('thTagId'), t('thType'), t('thName'), t('thEmergency'), t('thDetails')];
     Object.entries(records).forEach(([tagId, record]) => {
       const row = document.createElement('tr');
-      [tagId, record.type, record.name, record.emergencyContact, JSON.stringify(record.details)].forEach((text) => {
+      [tagId, record.type, record.name, record.emergencyContact, JSON.stringify(record.details)].forEach((text, index) => {
         const cell = document.createElement('td');
+        cell.setAttribute('data-label', labels[index]);
         cell.textContent = text;
         row.appendChild(cell);
       });
@@ -1137,7 +1857,7 @@ async function loadRecords() {
   }
 }
 
-applyLanguage('en');
+applyLanguage((navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en');
 </script>
 </body>
 </html>

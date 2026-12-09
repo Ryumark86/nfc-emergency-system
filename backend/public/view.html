@@ -255,12 +255,17 @@ const translations = {
     organDonor: 'Organ donor',
     backupContact: 'Backup contact',
     species: 'Species',
+    speciesDog: 'Dog',
+    speciesCat: 'Cat',
+    speciesBird: 'Bird',
+    speciesOther: 'Other',
     breed: 'Breed',
     sexNeutered: 'Sex / neutered',
     microchipNumber: 'Microchip number',
     vetClinic: 'Vet clinic',
     vetPhone: 'Vet phone',
     rabiesVaccination: 'Rabies vaccination',
+    vaccinations: 'Vaccinations',
     diet: 'Diet',
     temperament: 'Temperament / handling notes',
     owner: 'Owner',
@@ -317,12 +322,17 @@ const translations = {
     organDonor: 'Donante de órganos',
     backupContact: 'Contacto alterno',
     species: 'Especie',
+    speciesDog: 'Perro',
+    speciesCat: 'Gato',
+    speciesBird: 'Pájaro',
+    speciesOther: 'Otro',
     breed: 'Raza',
     sexNeutered: 'Sexo / esterilizado',
     microchipNumber: 'Número de microchip',
     vetClinic: 'Clínica veterinaria',
     vetPhone: 'Teléfono del veterinario',
     rabiesVaccination: 'Vacunación contra la rabia',
+    vaccinations: 'Vacunas',
     diet: 'Dieta',
     temperament: 'Temperamento / notas de manejo',
     owner: 'Propietario',
@@ -345,6 +355,13 @@ function labelFor(key) {
   return translations[currentLang][key] || translations.en[key] || humanize(key);
 }
 
+const SPECIES_LABELS = { Dog: 'speciesDog', Cat: 'speciesCat', Bird: 'speciesBird', Other: 'speciesOther' };
+
+function formatSpecies(value) {
+  const key = SPECIES_LABELS[value];
+  return key ? t(key) : value;
+}
+
 function applyLanguage(lang) {
   currentLang = lang;
   document.documentElement.lang = lang;
@@ -359,14 +376,33 @@ function applyLanguage(lang) {
   renderRecords();
 }
 
+function formatDetail(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (item && typeof item === 'object') {
+          const name = item.name != null ? item.name : '';
+          const date = item.date != null ? item.date : '';
+          return date ? name + ': ' + date : String(name);
+        }
+        return String(item);
+      })
+      .filter(Boolean)
+      .join(' · ');
+  }
+  if (value && typeof value === 'object') return JSON.stringify(value);
+  return value === '' || value === null || value === undefined ? '' : String(value);
+}
+
 function addRow(parent, label, value) {
-  if (value === '' || value === null || value === undefined) return;
+  const text = formatDetail(value);
+  if (!text) return;
   const row = document.createElement('div');
   row.className = 'row';
   const labelEl = document.createElement('span');
   labelEl.textContent = label;
   const valueEl = document.createElement('span');
-  valueEl.textContent = String(value);
+  valueEl.textContent = text;
   row.appendChild(labelEl);
   row.appendChild(valueEl);
   parent.appendChild(row);
@@ -512,7 +548,8 @@ function buildCard(tagId, record) {
   heading.textContent = t('details');
   detailsSection.appendChild(heading);
   Object.entries(details).forEach(([key, value]) => {
-    if (key !== 'photoUrl') addRow(detailsSection, labelFor(key), value);
+    if (key === 'photoUrl') return;
+    addRow(detailsSection, labelFor(key), key === 'species' ? formatSpecies(value) : value);
   });
   card.appendChild(detailsSection);
 
