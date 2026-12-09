@@ -135,6 +135,7 @@ button.link-button { border: 0; cursor: pointer; font: inherit; }
 .row span:first-child { color: var(--muted); flex: 0 0 42%; }
 .row span:last-child { text-align: right; word-break: break-word; }
 .contact a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.row a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .empty { text-align: center; padding: 48px 0; color: var(--muted); }
 .banner { padding: 10px 12px; border-radius: 8px; margin-top: 14px; background: #fef2f2; color: var(--err); }
 .banner.ok { background: #ecfdf5; color: #047857; }
@@ -228,6 +229,15 @@ const translations = {
     qrInternalLabel: 'Internal QR',
     qrEmergencyLabel: 'Emergency QR',
     downloadQr: 'Download QR',
+    scansTitle: 'Scan history',
+    scansNone: 'No scans recorded yet.',
+    scanLast: 'Last scan',
+    scanCount: 'Total scans',
+    scanLocation: 'Approx. location',
+    scanUnknownLocation: 'Unknown',
+    scanMap: 'Map',
+    scanMapLink: 'Open map',
+    scanSms: 'Last SMS',
     noRecords: 'No records found.',
     photoNone: 'No photo available',
     tagId: 'Tag ID',
@@ -295,6 +305,15 @@ const translations = {
     qrInternalLabel: 'QR interno',
     qrEmergencyLabel: 'QR de emergencia',
     downloadQr: 'Descargar QR',
+    scansTitle: 'Historial de escaneos',
+    scansNone: 'Sin escaneos registrados todavía.',
+    scanLast: 'Último escaneo',
+    scanCount: 'Total de escaneos',
+    scanLocation: 'Ubicación aproximada',
+    scanUnknownLocation: 'Desconocida',
+    scanMap: 'Mapa',
+    scanMapLink: 'Ver mapa',
+    scanSms: 'Último SMS',
     noRecords: 'No se encontraron registros.',
     photoNone: 'No hay foto disponible',
     tagId: 'ID de etiqueta',
@@ -342,6 +361,10 @@ const translations = {
 
 let currentLang = 'en';
 let allRecords = {};
+let scanEvents = [];
+let scanSummary = {};
+let scanAlerts = {};
+let lastScanByTag = {};
 
 function t(key) {
   return translations[currentLang][key] || translations.en[key] || key;
@@ -360,6 +383,37 @@ const SPECIES_LABELS = { Dog: 'speciesDog', Cat: 'speciesCat', Bird: 'speciesBir
 function formatSpecies(value) {
   const key = SPECIES_LABELS[value];
   return key ? t(key) : value;
+}
+
+function formatScanTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  try {
+    return date.toLocaleString(currentLang === 'es' ? 'es' : 'en', {
+      dateStyle: 'medium',
+      timeStyle: 'short'
+    });
+  } catch (error) {
+    return date.toLocaleString();
+  }
+}
+
+function formatScanLocation(event) {
+  if (!event) return t('scanUnknownLocation');
+  const parts = [event.city, event.region, event.country].filter(Boolean);
+  return parts.length ? parts.join(', ') : t('scanUnknownLocation');
+}
+
+function scanMapUrl(event) {
+  if (!event) return '';
+  if (typeof event.latitude === 'number' && typeof event.longitude === 'number') {
+    return 'https://www.google.com/maps?q=' + event.latitude + ',' + event.longitude;
+  }
+  const place = [event.city, event.country].filter(Boolean).join(', ');
+  return place
+    ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place)
+    : '';
 }
 
 function applyLanguage(lang) {
@@ -553,6 +607,45 @@ function buildCard(tagId, record) {
   });
   card.appendChild(detailsSection);
 
+  const scansSection = document.createElement('div');
+  scansSection.className = 'section';
+  const scansHeading = document.createElement('h3');
+  scansHeading.textContent = t('scansTitle');
+  scansSection.appendChild(scansHeading);
+  const tagSummary = scanSummary[tagId];
+  if (!tagSummary || !tagSummary.count) {
+    const none = document.createElement('p');
+    none.className = 'muted';
+    none.textContent = t('scansNone');
+    scansSection.appendChild(none);
+  } else {
+    const lastScan = lastScanByTag[tagId];
+    addRow(scansSection, t('scanLast'), formatScanTime(tagSummary.lastScannedAt));
+    addRow(scansSection, t('scanCount'), String(tagSummary.count));
+    addRow(scansSection, t('scanLocation'), formatScanLocation(lastScan));
+    const mapUrl = scanMapUrl(lastScan);
+    if (mapUrl) {
+      const mapRow = document.createElement('div');
+      mapRow.className = 'row';
+      const mapLabel = document.createElement('span');
+      mapLabel.textContent = t('scanMap');
+      const mapValue = document.createElement('span');
+      const mapAnchor = document.createElement('a');
+      mapAnchor.href = mapUrl;
+      mapAnchor.target = '_blank';
+      mapAnchor.rel = 'noopener noreferrer';
+      mapAnchor.textContent = t('scanMapLink');
+      mapValue.appendChild(mapAnchor);
+      mapRow.appendChild(mapLabel);
+      mapRow.appendChild(mapValue);
+      scansSection.appendChild(mapRow);
+    }
+    if (scanAlerts[tagId]) {
+      addRow(scansSection, t('scanSms'), formatScanTime(scanAlerts[tagId]));
+    }
+  }
+  card.appendChild(scansSection);
+
   const qrSection = document.createElement('div');
   qrSection.className = 'section qr-section';
   const qrHeading = document.createElement('h3');
@@ -603,6 +696,10 @@ function lockDashboard() {
   sessionStorage.removeItem('nfcAdminPin');
   unlockedPin = '';
   allRecords = {};
+  scanEvents = [];
+  scanSummary = {};
+  scanAlerts = {};
+  lastScanByTag = {};
   document.getElementById('pinInput').value = '';
   document.getElementById('dashboard').classList.add('hidden');
   document.getElementById('gate').classList.remove('hidden');
@@ -626,7 +723,29 @@ async function unlockDashboard(pin) {
   document.getElementById('dashboard').classList.remove('hidden');
   document.getElementById('gateStatus').classList.add('hidden');
   applyDeepLink();
+  await loadScans();
   await loadRecords();
+}
+
+async function loadScans() {
+  try {
+    const response = await fetch('/api/scans?limit=500', {
+      headers: { 'x-form-pin': unlockedPin }
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    scanEvents = Array.isArray(data.events) ? data.events : [];
+    scanSummary = data.summary || {};
+    scanAlerts = data.alerts || {};
+    lastScanByTag = {};
+    scanEvents.forEach((event) => {
+      if (event && event.tagId && !lastScanByTag[event.tagId]) {
+        lastScanByTag[event.tagId] = event;
+      }
+    });
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 async function loadRecords() {

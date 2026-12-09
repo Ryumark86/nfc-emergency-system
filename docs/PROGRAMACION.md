@@ -39,8 +39,10 @@ Backend Express  <-----------------+
 Navegador
     |
     +--> form.html  -> PIN -> /api/records, /api/upload
-    +--> view.html  -> PIN -> /api/records, /api/backup
+    +--> view.html  -> PIN -> /api/records, /api/backup, /api/scans
     +--> emergency.html -> /api/records/:tagId (público)
+                       -> POST /api/scan (registro de escaneo)
+                       -> POST /api/notify/:tagId (aviso SMS a contactos)
 ```
 
 ## 3. Estructura del repositorio
@@ -93,6 +95,8 @@ Responsabilidades:
 - Generar códigos QR.
 - Exportar backups JSON.
 - Crear snapshots diarios en el bucket privado.
+- Registrar escaneos con IP, dispositivo y ubicación aproximada.
+- Avisar por SMS a los contactos de emergencia si el que escanea lo confirma.
 - Enviar SMS con Twilio si está configurado.
 
 Dependencias principales:
@@ -135,6 +139,33 @@ CREATE TABLE IF NOT EXISTS records (
 `saveRecord` hace `INSERT ... ON CONFLICT (tag_id) DO UPDATE`, por lo que guardar un registro existente lo actualiza.
 
 En modo JSON, los registros se guardan en `backend/data/records.json`.
+
+Además, al iniciar se crean las tablas de seguimiento de escaneos:
+
+```sql
+CREATE TABLE IF NOT EXISTS scan_events (
+  id BIGSERIAL PRIMARY KEY,
+  tag_id TEXT NOT NULL,
+  scanned_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ip TEXT,
+  city TEXT,
+  region TEXT,
+  country TEXT,
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
+  user_agent TEXT
+);
+
+CREATE TABLE IF NOT EXISTS alert_state (
+  tag_id TEXT PRIMARY KEY,
+  last_notified_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+- `scan_events` guarda cada escaneo (IP, ciudad/país, lat/long y user-agent).
+- `alert_state` guarda la última vez que se envió SMS por tag; el cooldown de 10 minutos sobrevive a reinicios.
+- Al iniciar se eliminan escaneos con más de 90 días.
+- En modo JSON se usan `backend/data/scans.json` y `backend/data/alerts.json`.
 
 ### 4.3 Object Storage
 
@@ -320,7 +351,10 @@ Cambios respecto a versiones anteriores:
 | `GET` | `/api/qr/:tagId` | No | QR interno |
 | `GET` | `/api/qr-public/:tagId` | No | QR de emergencia |
 | `GET` | `/api/backup` | Token o PIN | Descarga todos los registros en JSON |
-| `POST` | `/api/notify/:tagId` | No | Envía SMS si Twilio está configurado |
+| `POST` | `/api/scan` | No | Registra un escaneo (beacon de la página de emergencia) |
+| `GET` | `/api/scans` | Header `x-form-pin` | Historial y resumen de escaneos |
+| `GET` | `/api/scans/:tagId` | Header `x-form-pin` | Historial de un tag |
+| `POST` | `/api/notify/:tagId` | No | Envía SMS a Contacto 1 y 2 si Twilio está configurado |
 
 ### 6.2 `GET /health`
 
@@ -438,12 +472,54 @@ Respuesta: archivo JSON con todos los registros.
 
 ### 6.10 `POST /api/notify/:tagId`
 
-- Busca el registro.
+- Lo llama el botón "Avisar al dueño" de `emergency.html`.
+- Busca el registro; `404` si no existe.
 - Si Twilio no está configurado, devuelve `503`.
-- Envía un SMS al `emergencyContact`.
-- Tiene un cooldown en memoria de 10 minutos por `tagId`.
-- El cooldown se pierde al reiniciar la instancia.
+- Envía un SMS a **Contacto 1 y Contacto 2** (deduplicado). Si no hay teléfonos, devuelve `400`.
+- El mensaje incluye nombre, hora, ubicación aproximada del último escaneo y link de mapa.
+- Cooldown persistente de 10 minutos por `tagId` (tabla `alert_state`), por lo que sobrevive a reinicios. Durante el cooldown responde `429`.
 - No requiere autenticación.
+- `NOTIFY_DRY_RUN=true` permite probar el flujo sin enviar SMS reales (uso local).
+
+### 6.11 `POST /api/scan`
+
+- Público. Lo llama `emergency.html` al cargar, mediante `navigator.sendBeacon`.
+- Body: `{ "tagId": "..." }`.
+- `404` si el registro no existe.
+- Obtiene IP, user-agent y ubicación aproximada con `ipwho.is`.
+- Guarda en `scan_events` y aplica un throttle de 5 segundos por `tagId` + IP.
+- Si la IP es privada/local, la ubicación queda vacía.
+
+### 6.12 `GET /api/scans`
+
+- Requiere header `x-form-pin`.
+- Query opcional: `tagId`, `limit` (máximo 500).
+- Respuesta:
+  ```json
+  {
+    "events": [
+      {
+        "id": 1,
+        "tagId": "04a1b2c3d4e5f6",
+        "scannedAt": "2026-12-08T20:10:00.000Z",
+        "city": "Ciudad",
+        "region": "Región",
+        "country": "País",
+        "latitude": 0,
+        "longitude": 0,
+        "userAgent": "..."
+      }
+    ],
+    "summary": { "04a1b2c3d4e5f6": { "count": 3, "lastScannedAt": "..." } },
+    "alerts": { "04a1b2c3d4e5f6": "2026-12-08T20:12:00.000Z" }
+  }
+  ```
+- `alerts` indica la última vez que se envió SMS por tag.
+
+### 6.13 `GET /api/scans/:tagId`
+
+- Requiere header `x-form-pin`.
+- Devuelve `{ "tagId": "...", "events": [...] }` con los escaneos de ese tag.
 
 ## 7. Flujos principales
 
@@ -463,8 +539,10 @@ Respuesta: archivo JSON con todos los registros.
 1. Se escanea el QR de emergencia o la etiqueta NFC.
 2. Se abre `emergency.html?tagId=...` o la app Android consulta la API.
 3. El backend lee el registro público.
-4. Se muestran contactos, foto y datos médicos.
-5. La página no permite editar ni listar otros registros.
+4. Al cargar, la página registra el escaneo con `POST /api/scan`.
+5. Se muestran contactos, foto y datos médicos.
+6. El que escanea puede pulsar "Avisar al dueño" para enviar el SMS (Contacto 1 y 2).
+7. La página no permite editar ni listar otros registros.
 
 ### 7.3 Backup y restauración
 
@@ -496,6 +574,8 @@ Respuesta: archivo JSON con todos los registros.
 | `TWILIO_ACCOUNT_SID` | No | SMS opcional |
 | `TWILIO_AUTH_TOKEN` | No | SMS opcional |
 | `TWILIO_FROM_NUMBER` | No | SMS opcional |
+| `NOTIFY_TIMEZONE` | No | Zona horaria del SMS (default `UTC`) |
+| `NOTIFY_DRY_RUN` | No | Solo local: simula el envío sin Twilio |
 | `DATA_DIR` | No | Directorio del fallback JSON |
 | `UPLOAD_DIR` | No | Directorio del fallback de fotos |
 
@@ -591,14 +671,14 @@ Riesgos y limitaciones:
 
 - No hay límite de intentos para adivinar el PIN.
 - No hay autenticación de usuarios ni roles.
-- `POST /api/notify/:tagId` no está autenticado; cualquiera que conozca el `tagId` puede intentar enviar SMS si Twilio está configurado.
+- `POST /api/notify/:tagId` no está autenticado; cualquiera que conozca el `tagId` puede intentar enviar SMS. Se mitiga con el cooldown de 10 minutos y el throttle de `/api/scan`, pero sigue existiendo costo potencial.
 - Los IDs cortos (`A001`) son fáciles de adivinar.
 - La foto y los datos de emergencia son accesibles a quien tenga la URL o el `tagId`.
 - No hay endpoint para eliminar registros.
-- No hay logs de auditoría.
-- El cooldown de SMS vive en memoria.
+- El historial de escaneos hace de auditoría básica; no hay logs de acciones administrativas.
+- La ubicación es aproximada (por IP) y depende de `ipwho.is`; no es GPS.
 - No hay pruebas automatizadas ni lint.
-- No hay Rate limiting ni CSRF explícito.
+- El PIN no tiene rate limiting.
 
 ## 12. Limitaciones conocidas
 
@@ -610,6 +690,8 @@ Riesgos y limitaciones:
 - Los snapshots de backup se sobrescriben por día.
 - La migración omite imágenes que `sharp` no puede procesar.
 - No se versiona el esquema de base de datos con migraciones formales.
+- La ubicación del escaneo es aproximada (ciudad/país por IP), no coordenadas GPS.
+- Los escaneos se conservan 90 días; después se eliminan al iniciar el backend.
 
 ## 13. Mejoras recomendadas
 
@@ -623,3 +705,5 @@ Riesgos y limitaciones:
 8. Actualizar Node a 22 o superior.
 9. Documentar y automatizar la rotación de credenciales.
 10. Evaluar autenticación más fuerte para administradores.
+11. Evaluar Telegram o email como alternativa gratuita a SMS.
+12. Evaluar pedir GPS opcional al que escanea (requiere permiso del navegador).

@@ -13,6 +13,12 @@ const {
   listRecords,
   getRecord,
   saveRecord,
+  saveScanEvent,
+  listScanEvents,
+  scanSummary,
+  getLastNotifiedAt,
+  setLastNotified,
+  listAlertStates,
   isPostgres
 } = require('./storage');
 const { uploadPhoto, saveBackupSnapshot } = require('./object-storage');
@@ -38,8 +44,11 @@ const upload = multer({
     cb(null, true);
   }
 });
-const lastNotify = new Map();
 const NOTIFY_COOLDOWN_MS = 10 * 60 * 1000;
+const SCAN_THROTTLE_MS = 5 * 1000;
+const scanHits = new Map();
+const geoCache = new Map();
+const GEO_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
 function safeEqual(provided, expected) {
   if (typeof provided !== 'string' || typeof expected !== 'string' || !provided || !expected) {
@@ -73,6 +82,83 @@ function recordUrl(req, tagId) {
 
 function emergencyUrl(req, tagId) {
   return `${publicBase(req)}/emergency.html?tagId=${encodeURIComponent(tagId)}`;
+}
+
+function clientIp(req) {
+  const raw = req.ip || (req.get('x-forwarded-for') || '').split(',')[0].trim();
+  return String(raw || '').replace(/^::ffff:/, '');
+}
+
+function isPrivateIp(ip) {
+  if (!ip) return true;
+  if (ip === '::1' || ip === '127.0.0.1' || ip === 'localhost') return true;
+  if (/^10\./.test(ip)) return true;
+  if (/^192\.168\./.test(ip)) return true;
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) return true;
+  if (/^(fc|fd)/i.test(ip)) return true;
+  if (/^fe80:/i.test(ip)) return true;
+  return false;
+}
+
+async function lookupGeo(ip) {
+  if (isPrivateIp(ip)) return {};
+  const cached = geoCache.get(ip);
+  if (cached && cached.expires > Date.now()) return cached.data;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const response = await fetch('https://ipwho.is/' + encodeURIComponent(ip), {
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (!response.ok) return {};
+    const data = await response.json();
+    if (!data || data.success === false) return {};
+    const result = {
+      city: typeof data.city === 'string' ? data.city : '',
+      region: typeof data.region === 'string' ? data.region : '',
+      country: typeof data.country === 'string' ? data.country : '',
+      latitude: typeof data.latitude === 'number' ? data.latitude : null,
+      longitude: typeof data.longitude === 'number' ? data.longitude : null
+    };
+    if (geoCache.size > 500) geoCache.clear();
+    geoCache.set(ip, { data: result, expires: Date.now() + GEO_CACHE_TTL_MS });
+    return result;
+  } catch (err) {
+    return {};
+  }
+}
+
+function recordRecipientPhones(record) {
+  const phones = [];
+  const add = (value) => {
+    const phone = String(value || '').trim();
+    if (phone && !phones.includes(phone)) phones.push(phone);
+  };
+  if (Array.isArray(record.emergencyContacts)) {
+    record.emergencyContacts.forEach((contact) => add(contact && contact.phone));
+  }
+  add(record.emergencyContact);
+  return phones;
+}
+
+function mapLink(req, scan) {
+  if (scan && typeof scan.latitude === 'number' && typeof scan.longitude === 'number') {
+    return `https://www.google.com/maps?q=${scan.latitude},${scan.longitude}`;
+  }
+  const place = [scan && scan.city, scan && scan.country].filter(Boolean).join(', ');
+  if (place) {
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place);
+  }
+  return publicBase(req);
+}
+
+function notifyTimestamp(date) {
+  try {
+    return date.toLocaleString('es', { timeZone: process.env.NOTIFY_TIMEZONE || 'UTC' });
+  } catch (err) {
+    return date.toISOString();
+  }
 }
 
 app.get('/health', (req, res) => {
@@ -131,6 +217,9 @@ app.get('/api', (req, res) => {
       'POST /api/verify-pin',
       'POST /api/upload',
       'POST /api/records',
+      'POST /api/scan',
+      'GET /api/scans (PIN header x-form-pin)',
+      'GET /api/scans/:tagId (PIN header x-form-pin)',
       'POST /api/notify/:tagId'
     ],
     storage: isPostgres() ? 'postgres' : 'json',
@@ -176,6 +265,55 @@ app.get('/api/records/:tagId', asyncHandler(async (req, res) => {
   res.json(record);
 }));
 
+app.post('/api/scan', asyncHandler(async (req, res) => {
+  const tagId = String(req.body.tagId || '').trim();
+  if (!tagId) return res.status(400).json({ error: 'tagId is required' });
+  if (!(await getRecord(tagId))) return res.status(404).json({ error: 'Record not found' });
+
+  const ip = clientIp(req);
+  const key = tagId + '|' + ip;
+  const lastHit = scanHits.get(key) || 0;
+  if (Date.now() - lastHit < SCAN_THROTTLE_MS) {
+    return res.json({ status: 'throttled' });
+  }
+  scanHits.set(key, Date.now());
+  if (scanHits.size > 2000) scanHits.clear();
+
+  const geo = await lookupGeo(ip);
+  const event = await saveScanEvent({
+    tagId,
+    ip,
+    city: geo.city,
+    region: geo.region,
+    country: geo.country,
+    latitude: geo.latitude,
+    longitude: geo.longitude,
+    userAgent: (req.get('user-agent') || '').slice(0, 500)
+  });
+  res.json({
+    status: 'recorded',
+    id: event.id,
+    city: geo.city || '',
+    country: geo.country || ''
+  });
+}));
+
+app.get('/api/scans', asyncHandler(async (req, res) => {
+  if (!pinValid(req.get('x-form-pin'))) return res.status(401).json({ error: 'Invalid PIN' });
+  const tagId = req.query.tagId ? String(req.query.tagId) : null;
+  const limit = Number(req.query.limit) || 200;
+  const events = await listScanEvents({ tagId, limit });
+  const [summary, alerts] = await Promise.all([scanSummary(), listAlertStates()]);
+  res.json({ events, summary, alerts });
+}));
+
+app.get('/api/scans/:tagId', asyncHandler(async (req, res) => {
+  if (!pinValid(req.get('x-form-pin'))) return res.status(401).json({ error: 'Invalid PIN' });
+  const limit = Number(req.query.limit) || 100;
+  const events = await listScanEvents({ tagId: req.params.tagId, limit });
+  res.json({ tagId: req.params.tagId, events });
+}));
+
 app.get('/api/backup', asyncHandler(async (req, res) => {
   const provided = req.get('x-backup-token') || req.get('x-form-pin') || '';
   if (!backupTokenValid(provided)) return res.status(401).json({ error: 'Invalid backup token' });
@@ -186,27 +324,56 @@ app.get('/api/backup', asyncHandler(async (req, res) => {
 }));
 
 app.post('/api/notify/:tagId', asyncHandler(async (req, res) => {
-  const record = await getRecord(req.params.tagId);
-  if (!record) return res.status(404).json({ error: 'Record not found' });
-  if (!twilioClient || !process.env.TWILIO_FROM_NUMBER) {
-    return res.status(503).json({ error: 'SMS is not configured' });
-  }
   const tagId = req.params.tagId;
-  const lastSent = lastNotify.get(tagId) || 0;
-  if (Date.now() - lastSent < NOTIFY_COOLDOWN_MS) {
+  const record = await getRecord(tagId);
+  if (!record) return res.status(404).json({ error: 'Record not found' });
+
+  const lastNotified = await getLastNotifiedAt(tagId);
+  if (lastNotified && Date.now() - new Date(lastNotified).getTime() < NOTIFY_COOLDOWN_MS) {
     return res.status(429).json({ error: 'Please wait before sending another alert' });
   }
-  try {
-    const message = await twilioClient.messages.create({
-      body: `NFC scan alert: ${record.name} (${record.type}). Details: ${JSON.stringify(record.details)}`,
-      from: process.env.TWILIO_FROM_NUMBER,
-      to: record.emergencyContact
-    });
-    lastNotify.set(tagId, Date.now());
-    res.json({ status: 'sent', sid: message.sid });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+
+  const phones = recordRecipientPhones(record);
+  if (!phones.length) return res.status(400).json({ error: 'No emergency contacts with a phone number' });
+
+  const dryRun = process.env.NOTIFY_DRY_RUN === 'true';
+  if (!dryRun && (!twilioClient || !process.env.TWILIO_FROM_NUMBER)) {
+    return res.status(503).json({ error: 'SMS is not configured' });
   }
+
+  const [latestScan] = await listScanEvents({ tagId, limit: 1 });
+  const location = latestScan
+    ? [latestScan.city, latestScan.region, latestScan.country].filter(Boolean).join(', ')
+    : '';
+  const when = new Date();
+  const body = [
+    `NFC Emergencia: ${record.name} (${record.type === 'pet' ? 'mascota' : 'persona'}) fue escaneado.`,
+    `Hora: ${notifyTimestamp(when)}`,
+    location ? `Ubicacion aprox: ${location}` : 'Ubicacion: no disponible',
+    `Mapa: ${mapLink(req, latestScan)}`
+  ].join('\n');
+
+  let delivered = 0;
+  let failed = 0;
+  if (dryRun) {
+    delivered = phones.length;
+    console.log('[notify dry-run]', tagId, phones.length, 'contacts:', body.replace(/\n/g, ' | '));
+  } else {
+    for (const to of phones) {
+      try {
+        await twilioClient.messages.create({ body, from: process.env.TWILIO_FROM_NUMBER, to });
+        delivered += 1;
+      } catch (err) {
+        failed += 1;
+        console.error('SMS to ...' + String(to).slice(-4), 'failed:', err.message);
+      }
+    }
+  }
+
+  if (!delivered) return res.status(502).json({ error: 'SMS delivery failed' });
+
+  await setLastNotified(tagId, when);
+  res.json({ status: 'sent', delivered, failed });
 }));
 
 app.use((err, req, res, next) => {

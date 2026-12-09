@@ -234,6 +234,34 @@ h3 {
   color: var(--err);
   font-weight: 600;
 }
+.notify-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.notify-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+  background: linear-gradient(140deg, #dc2626, #f97316);
+  box-shadow: 0 12px 22px -12px rgba(220, 38, 38, 0.75);
+}
+.notify-button:hover { filter: brightness(1.05); }
+.notify-button:disabled { opacity: 0.6; cursor: default; filter: none; }
+.notify-status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-align: center;
+}
 @media (max-width: 560px) {
   body { padding: 16px 12px 44px; }
   .card { padding: 18px; border-radius: 16px; }
@@ -321,7 +349,14 @@ const translations = {
     diet: 'Diet',
     temperament: 'Temperament / handling notes',
     owner: 'Owner',
-    ownerPhone: 'Owner phone'
+    ownerPhone: 'Owner phone',
+    notifyOwner: 'Notify owner',
+    notifySending: 'Sending alert...',
+    notifySent: 'Alert sent to the emergency contacts.',
+    notifyCooldown: 'An alert was already sent recently. Please try again later.',
+    notifyNotConfigured: 'SMS alerts are not available right now.',
+    notifyNoContacts: 'No phone contacts are available.',
+    notifyError: 'Could not send the alert'
   },
   es: {
     title: 'Información de emergencia',
@@ -373,7 +408,14 @@ const translations = {
     diet: 'Dieta',
     temperament: 'Temperamento / notas de manejo',
     owner: 'Propietario',
-    ownerPhone: 'Teléfono del propietario'
+    ownerPhone: 'Teléfono del propietario',
+    notifyOwner: 'Avisar al dueño',
+    notifySending: 'Enviando aviso...',
+    notifySent: 'Aviso enviado a los contactos de emergencia.',
+    notifyCooldown: 'Ya se envió un aviso hace poco. Inténtalo más tarde.',
+    notifyNotConfigured: 'Los avisos por SMS no están disponibles en este momento.',
+    notifyNoContacts: 'No hay teléfonos de contacto disponibles.',
+    notifyError: 'No se pudo enviar el aviso'
   }
 };
 
@@ -445,6 +487,52 @@ function showStatus(key, detail) {
   const status = document.getElementById('status');
   status.textContent = t(key) + (detail ? ': ' + detail : '');
   status.classList.remove('hidden');
+}
+
+function recordScan() {
+  if (!tagId) return;
+  const payload = JSON.stringify({ tagId });
+  if (navigator.sendBeacon) {
+    const blob = new Blob([payload], { type: 'application/json' });
+    if (navigator.sendBeacon('/api/scan', blob)) return;
+  }
+  fetch('/api/scan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: payload,
+    keepalive: true
+  }).catch(() => {});
+}
+
+async function notifyOwner() {
+  const btn = document.getElementById('notifyBtn');
+  const status = document.getElementById('notifyStatus');
+  if (!tagId || !btn || !status) return;
+  btn.disabled = true;
+  status.textContent = t('notifySending');
+  status.classList.remove('hidden');
+  try {
+    const response = await fetch('/api/notify/' + encodeURIComponent(tagId), { method: 'POST' });
+    if (response.status === 429) {
+      status.textContent = t('notifyCooldown');
+      return;
+    }
+    if (response.status === 503) {
+      status.textContent = t('notifyNotConfigured');
+      return;
+    }
+    if (response.status === 400) {
+      status.textContent = t('notifyNoContacts');
+      return;
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || String(response.status));
+    status.textContent = t('notifySent');
+  } catch (error) {
+    status.textContent = t('notifyError') + ': ' + error.message;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function formatDetail(value) {
@@ -554,6 +642,21 @@ function renderRecord() {
   });
   card.appendChild(contactSection);
 
+  const alertSection = document.createElement('div');
+  alertSection.className = 'section notify-section';
+  const notifyBtn = document.createElement('button');
+  notifyBtn.id = 'notifyBtn';
+  notifyBtn.type = 'button';
+  notifyBtn.className = 'notify-button';
+  notifyBtn.textContent = t('notifyOwner');
+  notifyBtn.addEventListener('click', notifyOwner);
+  alertSection.appendChild(notifyBtn);
+  const notifyStatus = document.createElement('p');
+  notifyStatus.id = 'notifyStatus';
+  notifyStatus.className = 'notify-status hidden';
+  alertSection.appendChild(notifyStatus);
+  card.appendChild(alertSection);
+
   const detailOrder = [
     'bloodType', 'allergies', 'medications', 'conditions', 'dateOfBirth', 'sex',
     'primaryLanguage', 'primaryDoctor', 'preferredHospital', 'insurer', 'policyNumber',
@@ -607,6 +710,7 @@ async function loadRecord() {
     if (!response.ok) throw new Error(String(response.status));
     currentRecord = await response.json();
     renderRecord();
+    recordScan();
   } catch (error) {
     showStatus('loadError', error.message);
   }
