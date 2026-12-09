@@ -5,6 +5,7 @@ const twilio = require('twilio');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const net = require('net');
 const multer = require('multer');
 const QRCode = require('qrcode');
 
@@ -84,9 +85,20 @@ function emergencyUrl(req, tagId) {
   return `${publicBase(req)}/emergency.html?tagId=${encodeURIComponent(tagId)}`;
 }
 
+function normalizeIp(value) {
+  return String(value || '').trim().replace(/^::ffff:/, '');
+}
+
 function clientIp(req) {
-  const raw = req.ip || (req.get('x-forwarded-for') || '').split(',')[0].trim();
-  return String(raw || '').replace(/^::ffff:/, '');
+  const candidates = [
+    req.get('cf-connecting-ip'),
+    req.get('true-client-ip'),
+    (req.get('x-forwarded-for') || '').split(',')[0],
+    req.ip
+  ]
+    .map(normalizeIp)
+    .filter((ip) => net.isIP(ip));
+  return candidates.find((ip) => !isPrivateIp(ip)) || candidates[0] || '';
 }
 
 function isPrivateIp(ip) {

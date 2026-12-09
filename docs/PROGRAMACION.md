@@ -487,6 +487,7 @@ Respuesta: archivo JSON con todos los registros.
 - Body: `{ "tagId": "..." }`.
 - `404` si el registro no existe.
 - Obtiene IP, user-agent y ubicación aproximada con `ipwho.is`.
+- En Render la IP se toma de `CF-Connecting-IP` / `True-Client-IP` / `X-Forwarded-For` (Cloudflare + balanceador); `req.ip` solo puede contener la IP interna del proxy.
 - Guarda en `scan_events` y aplica un throttle de 5 segundos por `tagId` + IP.
 - Si la IP es privada/local, la ubicación queda vacía.
 
