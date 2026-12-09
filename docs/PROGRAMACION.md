@@ -363,11 +363,16 @@ Respuesta:
 ```json
 {
   "status": "ok",
-  "storage": "postgres"
+  "storage": "postgres",
+  "sms": {
+    "configured": true,
+    "credentials": true,
+    "fromNumber": true
+  }
 }
 ```
 
-`storage` puede ser `postgres` o `json`. No consulta la base de datos.
+`storage` puede ser `postgres` o `json`. No consulta la base de datos. Los campos de `sms` son booleanos de diagnóstico (no exponen credenciales): `configured` es `true` solo si hay credenciales y `TWILIO_FROM_NUMBER`; `credentials` indica SID + token; `fromNumber` indica que existe el remitente.
 
 ### 6.3 `POST /api/verify-pin`
 

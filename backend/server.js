@@ -174,7 +174,15 @@ function notifyTimestamp(date) {
 }
 
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', storage: isPostgres() ? 'postgres' : 'json' });
+  res.json({
+    status: 'ok',
+    storage: isPostgres() ? 'postgres' : 'json',
+    sms: {
+      configured: Boolean(twilioClient && process.env.TWILIO_FROM_NUMBER),
+      credentials: Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN),
+      fromNumber: Boolean(process.env.TWILIO_FROM_NUMBER)
+    }
+  });
 });
 
 app.post('/api/verify-pin', (req, res) => {

@@ -489,12 +489,13 @@ El QR interno no debe grabarse en la etiqueta NFC de emergencia; ese QR es para 
 
 Pasos para configurar Twilio en producción:
 
-1. En Render → Environment agregar `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` y `TWILIO_FROM_NUMBER`.
+1. En Render → Environment agregar `TWILIO_ACCOUNT_SID` (empieza con `AC`), `TWILIO_AUTH_TOKEN` y `TWILIO_FROM_NUMBER` (formato E.164, por ejemplo `+12025550123`). Usar exactamente esos nombres, sin comillas ni espacios.
 2. Opcional: definir `NOTIFY_TIMEZONE` (por ejemplo la zona horaria local).
 3. En Twilio, verificar los números de Contacto 1 y Contacto 2 si la cuenta es trial.
 4. Guardar y hacer **Manual Deploy**.
-5. Escanear un tag, pulsar "Avisar al dueño" y confirmar que llegan los dos SMS.
-6. Verificar en `view.html` el escaneo y la hora del último SMS.
+5. Abrir `/health` y confirmar `"sms": { "configured": true, ... }`. Si `configured` es `false`, revisar cuál booleano falta (`credentials` o `fromNumber`).
+6. Escanear un tag, pulsar "Avisar al dueño" y confirmar que llegan los dos SMS.
+7. Verificar en `view.html` el escaneo y la hora del último SMS.
 
 ## 14. Rotación de IDs cortos
 
@@ -527,7 +528,7 @@ No cambiar el `tagId` de un registro existente sin actualizar la etiqueta físic
 | `too many connections` | Límite de conexiones o URL incorrecta | Usar la URL pooled; revisar `max: 3` |
 | `GET /api/records` devuelve `401` | PIN incorrecto en el header | Verificar `FORM_PIN` en Render y el valor ingresado |
 | `POST /api/upload` devuelve `401` | PIN incorrecto en el formulario | Verificar PIN |
-| `503 SMS is not configured` | Twilio no configurado | Configurar `TWILIO_*` en Render o dejar el aviso deshabilitado |
+| `503 SMS is not configured` | Twilio no configurado (falta SID/token o remitente) | Revisar `/health` → `sms.credentials` y `sms.fromNumber`; configurar `TWILIO_*` en Render y redeployar |
 | `429 Please wait...` | Cooldown de SMS de 10 minutos | Esperar 10 minutos; el cooldown persiste tras reinicios |
 | "Avisar al dueño" no envía SMS | Falta configurar Twilio o el número no está verificado en trial | Configurar `TWILIO_*` y verificar los números |
 | `view.html` no muestra escaneos | `POST /api/scan` falló o no hay escaneos aún | Revisar logs y abrir `emergency.html` del tag |
