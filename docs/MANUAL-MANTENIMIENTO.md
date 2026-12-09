@@ -461,6 +461,19 @@ No contiene los archivos de imagen en sí. Las fotos viven en el bucket público
 
 El QR interno no debe grabarse en la etiqueta NFC de emergencia; ese QR es para administradores.
 
+### 13.1 Datos de mascota (especie, sexo y vacunas)
+
+- Especie: elegir Perro, Gato, Pájaro u Otro. Si es Otro, escribir la especie en "Especificar".
+- Sexo: Masculino o Femenino.
+- Vacunas:
+  1. Elegir primero la especie; la lista de vacunas cambia (perro/gato).
+  2. Seleccionar la vacuna y la fecha en que fue aplicada.
+  3. Pulsar Agregar; repetir por cada vacuna.
+  4. Para una vacuna que no esté en la lista, elegir "Otra (especificar)" y escribir el nombre.
+  5. Usar la "×" para quitar una fila.
+- Se guarda como `vaccinations: [{ name, date }]` y se muestra en `emergency.html`/`view.html` como "Vacuna: fecha".
+- La mascota ya no pide propietario, teléfono del propietario ni contacto alterno; el contacto de emergencia sigue en su propia sección.
+
 ## 14. Rotación de IDs cortos
 
 Los IDs como `A001` son fáciles de adivinar. Para tags reales usar IDs largos en hexadecimal.
@@ -571,6 +584,7 @@ Usar una tabla simple en el repositorio o en el gestor de cambios:
 | Fecha | Cambio | Responsable | Verificación |
 | --- | --- | --- | --- |
 | 2026-12-07 | Migración a Neon Postgres y Object Storage | Administrador | `/health`, registro, foto y backup verificados |
+| 2026-12-08 | Formulario: fecha con calendario, especie, sexo y vacunas por mascota; vistas muestran vacunas | Administrador | Commit `e4ae384`, producción con `/form.html` 77,676 B |
 |  |  |  |  |
 
 ## 20. Lista de verificación antes de cerrar un cambio

@@ -186,13 +186,19 @@ Archivos: `backend/public/form.html`, `view.html`, `emergency.html`.
 - Formulario de autoservicio para crear o editar registros.
 - Requiere PIN de administrador.
 - Guarda el PIN en memoria mientras la página está abierta.
-- Sube la foto mediante `/api/upload`.
+- Sube la foto mediante `/api/upload` (input o arrastrar y soltar).
 - Genera y muestra los dos QR después de guardar.
 - Incluye textos en inglés y español.
+- Persona y mascota usan `<input type="date">` para la fecha de nacimiento; se guarda como `DD-MM-YYYY`.
+- Mascota:
+  - Especie como lista: `Dog`, `Cat`, `Bird` u `Other`; si es `Other` se guarda el texto libre de "Especificar".
+  - Sexo como lista: `Male` o `Female`.
+  - Vacunas: lista dinámica de vacunas comunes según la especie, con fecha de aplicación; permite agregar una vacuna personalizada. Se guarda como `vaccinations: [{ name, date }]`.
+  - Ya no incluye propietario, teléfono del propietario ni contacto alterno.
 - Valida:
   - `tagId` hexadecimal.
   - Teléfonos de 7 a 15 dígitos, con `+` opcional.
-  - Fecha en formato `DD-MM-YYYY` si se informa.
+  - Fecha de nacimiento válida (el navegador la entrega en `YYYY-MM-DD` y se convierte a `DD-MM-YYYY` al guardar).
 
 #### `view.html`
 
@@ -202,6 +208,7 @@ Archivos: `backend/public/form.html`, `view.html`, `emergency.html`.
 - Permite descargar un backup JSON.
 - Permite abrir un registro para edición.
 - Muestra los QR de cada registro.
+- Muestra `vaccinations` como `Vacuna: fecha` y traduce `Dog`/`Cat`/`Bird`/`Other` en el campo `species`.
 
 #### `emergency.html`
 
@@ -212,6 +219,7 @@ Archivos: `backend/public/form.html`, `view.html`, `emergency.html`.
 - No incluye búsqueda, edición ni enlaces internos.
 - Tiene `meta robots noindex`.
 - Muestra contactos con enlaces `tel:`.
+- Muestra `vaccinations` como `Vacuna: fecha` y traduce `Dog`/`Cat`/`Bird`/`Other` en el campo `species`.
 
 ### 4.5 App Android
 
@@ -264,7 +272,37 @@ El `tagId` no forma parte del objeto del registro cuando se consulta uno solo; s
 
 ### 5.3 Campos de mascota
 
-`dateOfBirth`, `species`, `breed`, `sexNeutered`, `microchipNumber`, `vetClinic`, `vetPhone`, `rabiesVaccination`, `allergies`, `medications`, `conditions`, `diet`, `temperament`, `insurer`, `policyNumber`, `owner`, `ownerPhone`, `backupContact`, `photoUrl`.
+`dateOfBirth` (`DD-MM-YYYY`), `species` (`Dog`, `Cat`, `Bird` o texto libre si es `Other`), `breed`, `sexNeutered` (`Male` o `Female`), `microchipNumber`, `vetClinic`, `vetPhone`, `vaccinations` (`[{ name, date }]`, fechas en `DD-MM-YYYY`), `allergies`, `medications`, `conditions`, `diet`, `temperament`, `insurer`, `policyNumber`, `photoUrl`.
+
+Cambios respecto a versiones anteriores:
+
+- `vaccinations` reemplaza al campo de texto `rabiesVaccination`.
+- Se eliminaron `owner`, `ownerPhone` y `backupContact` de la mascota.
+- Registros viejos con `rabiesVaccination` siguen mostrándose; al abrirlos para editar se convierten a una fila de vacunas.
+
+### 5.4 Ejemplo de mascota
+
+```json
+{
+  "type": "pet",
+  "name": "Pholl",
+  "details": {
+    "dateOfBirth": "22-07-2024",
+    "species": "Dog",
+    "breed": "Maltipoo",
+    "sexNeutered": "Male",
+    "vaccinations": [
+      { "name": "Rabies", "date": "15-07-2026" }
+    ],
+    "allergies": "No",
+    "photoUrl": "https://..."
+  },
+  "emergencyContact": "+15551234567",
+  "emergencyContacts": [
+    { "name": "Contacto 1", "phone": "+15551234567" }
+  ]
+}
+```
 
 ## 6. API
 
