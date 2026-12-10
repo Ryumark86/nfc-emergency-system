@@ -163,6 +163,7 @@ input:focus, select:focus, textarea:focus {
 }
 textarea { min-height: 74px; resize: vertical; }
 .hint { font-size: 0.78rem; color: var(--muted); }
+.age-hint { margin: 6px 0 0; }
 .muted { color: var(--muted); font-size: 0.85rem; }
 button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
 .btn {
@@ -594,6 +595,7 @@ tbody tr:hover { background: #f6fbfc; }
           <div class="field">
             <label for="p_dateOfBirth" data-i18n="dateOfBirth">Date of birth</label>
             <input id="p_dateOfBirth" type="date">
+            <p class="hint age-hint" id="p_ageHint" aria-live="polite" hidden></p>
           </div>
           <div class="field">
             <label data-i18n="sex">Sex</label>
@@ -730,6 +732,7 @@ tbody tr:hover { background: #f6fbfc; }
           <div class="field">
             <label for="t_dateOfBirth" data-i18n="dateOfBirth">Date of birth</label>
             <input id="t_dateOfBirth" type="date">
+            <p class="hint age-hint" id="t_ageHint" aria-live="polite" hidden></p>
           </div>
           <div class="field">
             <label for="t_species" data-i18n="species">Species</label>
@@ -1019,6 +1022,13 @@ const translations = {
     dateOfBirth: 'Date of birth',
     datePlaceholder: 'DD-MM-YYYY',
     dateInvalid: 'Invalid date',
+    ageLabel: 'Age',
+    ageYear: 'year',
+    ageYears: 'years',
+    ageMonth: 'month',
+    ageMonths: 'months',
+    ageUnderMonth: 'Less than 1 month',
+    dateFuture: 'Date is in the future',
     sex: 'Sex',
     female: 'Female',
     male: 'Male',
@@ -1146,6 +1156,13 @@ const translations = {
     dateOfBirth: 'Fecha de nacimiento',
     datePlaceholder: 'DD-MM-YYYY',
     dateInvalid: 'Fecha inválida',
+    ageLabel: 'Edad',
+    ageYear: 'año',
+    ageYears: 'años',
+    ageMonth: 'mes',
+    ageMonths: 'meses',
+    ageUnderMonth: 'Menos de 1 mes',
+    dateFuture: 'La fecha está en el futuro',
     sex: 'Sexo',
     female: 'Femenino',
     male: 'Masculino',
@@ -1291,6 +1308,52 @@ function dmyToIso(value) {
   return match ? match[3] + '-' + match[2] + '-' + match[1] : '';
 }
 
+function parseIsoDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return date;
+}
+
+function agePartsFromDob(value) {
+  const birth = parseIsoDate(value);
+  if (!birth) return null;
+  const now = new Date();
+  if (birth > now) return { future: true };
+  let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
+  if (now.getDate() < birth.getDate()) months -= 1;
+  if (months < 0) months = 0;
+  return { years: Math.floor(months / 12), months: months % 12 };
+}
+
+function formatAge(value) {
+  const parts = agePartsFromDob(value);
+  if (!parts) return '';
+  if (parts.future) return t('dateFuture');
+  const pieces = [];
+  if (parts.years) pieces.push(parts.years + ' ' + t(parts.years === 1 ? 'ageYear' : 'ageYears'));
+  if (parts.months) pieces.push(parts.months + ' ' + t(parts.months === 1 ? 'ageMonth' : 'ageMonths'));
+  return pieces.length ? pieces.join(', ') : t('ageUnderMonth');
+}
+
+function updateAgeHint(prefix) {
+  const input = document.getElementById(prefix + '_dateOfBirth');
+  const hint = document.getElementById(prefix + '_ageHint');
+  if (!input || !hint) return;
+  const age = formatAge(input.value.trim());
+  hint.textContent = age ? t('ageLabel') + ': ' + age : '';
+  hint.hidden = !age;
+}
+
+function refreshAgeHints() {
+  updateAgeHint('p');
+  updateAgeHint('t');
+}
+
 function vaccineLabel(name) {
   return ALL_VACCINES.has(name) ? t('vaccine' + name) : name;
 }
@@ -1408,6 +1471,7 @@ function applyLanguage(lang) {
     rebuildVaccineOptions(speciesSelect.value);
     renderVaccinations();
   }
+  refreshAgeHints();
 }
 
 function showToast(message, ok) {
@@ -1534,6 +1598,7 @@ async function loadForEdit(tagId) {
       }
       el.value = value;
     });
+    refreshAgeHints();
     if (type === 'pet') {
       const speciesSelect = document.getElementById('t_species');
       const speciesOther = document.getElementById('t_speciesOther');
@@ -1607,6 +1672,12 @@ document.getElementById('type').addEventListener('change', (event) => {
   personFields.style.display = isPerson ? 'block' : 'none';
   petFields.style.display = isPerson ? 'none' : 'block';
   syncAllChoices();
+});
+
+['p_dateOfBirth', 't_dateOfBirth'].forEach((id) => {
+  const input = document.getElementById(id);
+  const prefix = id.charAt(0);
+  ['input', 'change'].forEach((name) => input.addEventListener(name, () => updateAgeHint(prefix)));
 });
 
 document.getElementById('t_species').addEventListener('change', updateSpeciesUI);
@@ -1696,6 +1767,7 @@ document.getElementById('recordForm').addEventListener('reset', () => {
     document.getElementById('vaccineCustomWrap').hidden = true;
     syncAllChoices();
     toggleTypeFields(document.getElementById('type').value);
+    refreshAgeHints();
   }, 0);
 });
 
