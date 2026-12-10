@@ -163,7 +163,17 @@ input:focus, select:focus, textarea:focus {
 }
 textarea { min-height: 74px; resize: vertical; }
 .hint { font-size: 0.78rem; color: var(--muted); }
-.age-hint { margin: 6px 0 0; }
+.age-output {
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  padding: 11px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #f3f8fa;
+  color: var(--ink);
+  font-weight: 700;
+}
 .muted { color: var(--muted); font-size: 0.85rem; }
 button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
 .btn {
@@ -595,7 +605,10 @@ tbody tr:hover { background: #f6fbfc; }
           <div class="field">
             <label for="p_dateOfBirth" data-i18n="dateOfBirth">Date of birth</label>
             <input id="p_dateOfBirth" type="date">
-            <p class="hint age-hint" id="p_ageHint" aria-live="polite" hidden></p>
+          </div>
+          <div class="field">
+            <label data-i18n="ageLabel">Age</label>
+            <output id="p_age" class="age-output" aria-live="polite">—</output>
           </div>
           <div class="field">
             <label data-i18n="sex">Sex</label>
@@ -732,7 +745,10 @@ tbody tr:hover { background: #f6fbfc; }
           <div class="field">
             <label for="t_dateOfBirth" data-i18n="dateOfBirth">Date of birth</label>
             <input id="t_dateOfBirth" type="date">
-            <p class="hint age-hint" id="t_ageHint" aria-live="polite" hidden></p>
+          </div>
+          <div class="field">
+            <label data-i18n="ageLabel">Age</label>
+            <output id="t_age" class="age-output" aria-live="polite">—</output>
           </div>
           <div class="field">
             <label for="t_species" data-i18n="species">Species</label>
@@ -1340,18 +1356,16 @@ function formatAge(value) {
   return pieces.length ? pieces.join(', ') : t('ageUnderMonth');
 }
 
-function updateAgeHint(prefix) {
+function updateAge(prefix) {
   const input = document.getElementById(prefix + '_dateOfBirth');
-  const hint = document.getElementById(prefix + '_ageHint');
-  if (!input || !hint) return;
-  const age = formatAge(input.value.trim());
-  hint.textContent = age ? t('ageLabel') + ': ' + age : '';
-  hint.hidden = !age;
+  const output = document.getElementById(prefix + '_age');
+  if (!input || !output) return;
+  output.textContent = formatAge(input.value.trim()) || '—';
 }
 
-function refreshAgeHints() {
-  updateAgeHint('p');
-  updateAgeHint('t');
+function refreshAges() {
+  updateAge('p');
+  updateAge('t');
 }
 
 function vaccineLabel(name) {
@@ -1471,7 +1485,7 @@ function applyLanguage(lang) {
     rebuildVaccineOptions(speciesSelect.value);
     renderVaccinations();
   }
-  refreshAgeHints();
+  refreshAges();
 }
 
 function showToast(message, ok) {
@@ -1598,7 +1612,7 @@ async function loadForEdit(tagId) {
       }
       el.value = value;
     });
-    refreshAgeHints();
+    refreshAges();
     if (type === 'pet') {
       const speciesSelect = document.getElementById('t_species');
       const speciesOther = document.getElementById('t_speciesOther');
@@ -1677,7 +1691,7 @@ document.getElementById('type').addEventListener('change', (event) => {
 ['p_dateOfBirth', 't_dateOfBirth'].forEach((id) => {
   const input = document.getElementById(id);
   const prefix = id.charAt(0);
-  ['input', 'change'].forEach((name) => input.addEventListener(name, () => updateAgeHint(prefix)));
+  ['input', 'change'].forEach((name) => input.addEventListener(name, () => updateAge(prefix)));
 });
 
 document.getElementById('t_species').addEventListener('change', updateSpeciesUI);
@@ -1767,7 +1781,7 @@ document.getElementById('recordForm').addEventListener('reset', () => {
     document.getElementById('vaccineCustomWrap').hidden = true;
     syncAllChoices();
     toggleTypeFields(document.getElementById('type').value);
-    refreshAgeHints();
+    refreshAges();
   }, 0);
 });
 

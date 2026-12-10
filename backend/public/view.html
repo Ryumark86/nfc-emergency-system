@@ -250,6 +250,13 @@ const translations = {
     details: 'Details',
     loadError: 'Could not load records',
     dateOfBirth: 'Date of birth',
+    ageLabel: 'Age',
+    ageYear: 'year',
+    ageYears: 'years',
+    ageMonth: 'month',
+    ageMonths: 'months',
+    ageUnderMonth: 'Less than 1 month',
+    dateFuture: 'Date is in the future',
     sex: 'Sex',
     primaryLanguage: 'Primary language',
     bloodType: 'Blood type',
@@ -325,6 +332,13 @@ const translations = {
     details: 'Detalles',
     loadError: 'No se pudieron cargar los registros',
     dateOfBirth: 'Fecha de nacimiento',
+    ageLabel: 'Edad',
+    ageYear: 'año',
+    ageYears: 'años',
+    ageMonth: 'mes',
+    ageMonths: 'meses',
+    ageUnderMonth: 'Menos de 1 mes',
+    dateFuture: 'La fecha está en el futuro',
     sex: 'Sexo',
     primaryLanguage: 'Idioma principal',
     bloodType: 'Tipo de sangre',
@@ -443,6 +457,35 @@ function formatDetail(value) {
   }
   if (value && typeof value === 'object') return JSON.stringify(value);
   return value === '' || value === null || value === undefined ? '' : String(value);
+}
+
+function parseDob(value) {
+  const raw = String(value || '').trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  const dmy = /^(\d{2})-(\d{2})-(\d{4})$/.exec(raw);
+  const year = iso ? Number(iso[1]) : dmy ? Number(dmy[3]) : NaN;
+  const month = iso ? Number(iso[2]) : dmy ? Number(dmy[2]) : NaN;
+  const day = iso ? Number(iso[3]) : dmy ? Number(dmy[1]) : NaN;
+  if (!year || !month || !day) return null;
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return date;
+}
+
+function formatAge(value) {
+  const birth = parseDob(value);
+  if (!birth) return '';
+  const now = new Date();
+  if (birth > now) return t('dateFuture');
+  let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
+  if (now.getDate() < birth.getDate()) months -= 1;
+  if (months < 0) months = 0;
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const pieces = [];
+  if (years) pieces.push(years + ' ' + t(years === 1 ? 'ageYear' : 'ageYears'));
+  if (rest) pieces.push(rest + ' ' + t(rest === 1 ? 'ageMonth' : 'ageMonths'));
+  return pieces.length ? pieces.join(', ') : t('ageUnderMonth');
 }
 
 function addRow(parent, label, value) {
@@ -601,6 +644,7 @@ function buildCard(tagId, record) {
   Object.entries(details).forEach(([key, value]) => {
     if (key === 'photoUrl') return;
     addRow(detailsSection, labelFor(key), key === 'species' ? formatSpecies(value) : value);
+    if (key === 'dateOfBirth') addRow(detailsSection, t('ageLabel'), formatAge(value));
   });
   card.appendChild(detailsSection);
 
