@@ -4,13 +4,11 @@ const path = require('path');
 const dataDir = process.env.DATA_DIR || path.join(__dirname, 'data');
 const recordsPath = path.join(dataDir, 'records.json');
 const scansPath = path.join(dataDir, 'scans.json');
-const alertsPath = path.join(dataDir, 'alerts.json');
 const databaseUrl = process.env.DATABASE_URL;
 const SCAN_RETENTION_DAYS = 90;
 let pool = null;
 let jsonRecords = null;
 let jsonScans = [];
-let jsonAlerts = {};
 
 function isPostgres() {
   return Boolean(pool);
@@ -49,10 +47,6 @@ function rowToScan(row) {
 
 function persistJsonScans() {
   fs.writeFileSync(scansPath, JSON.stringify(jsonScans || [], null, 2));
-}
-
-function persistJsonAlerts() {
-  fs.writeFileSync(alertsPath, JSON.stringify(jsonAlerts || {}, null, 2));
 }
 
 async function initStorage() {
@@ -94,12 +88,6 @@ async function initStorage() {
       CREATE INDEX IF NOT EXISTS scan_events_tag_time_idx
       ON scan_events (tag_id, scanned_at DESC)
     `);
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS alert_state (
-        tag_id TEXT PRIMARY KEY,
-        last_notified_at TIMESTAMPTZ NOT NULL DEFAULT now()
-      )
-    `);
     await pool.query(
       `DELETE FROM scan_events WHERE scanned_at < now() - ($1 || ' days')::interval`,
       [String(SCAN_RETENTION_DAYS)]
@@ -114,14 +102,9 @@ async function initStorage() {
   if (!fs.existsSync(scansPath)) {
     fs.writeFileSync(scansPath, JSON.stringify([], null, 2));
   }
-  if (!fs.existsSync(alertsPath)) {
-    fs.writeFileSync(alertsPath, JSON.stringify({}, null, 2));
-  }
   jsonRecords = JSON.parse(fs.readFileSync(recordsPath, 'utf8') || '{}');
   jsonScans = JSON.parse(fs.readFileSync(scansPath, 'utf8') || '[]');
-  jsonAlerts = JSON.parse(fs.readFileSync(alertsPath, 'utf8') || '{}');
   if (!Array.isArray(jsonScans)) jsonScans = [];
-  if (!jsonAlerts || typeof jsonAlerts !== 'object') jsonAlerts = {};
 
   const cutoff = Date.now() - SCAN_RETENTION_DAYS * 24 * 60 * 60 * 1000;
   const recent = jsonScans.filter((scan) => {
@@ -308,42 +291,6 @@ async function scanSummary() {
   return summary;
 }
 
-async function getLastNotifiedAt(tagId) {
-  if (pool) {
-    const { rows } = await pool.query(
-      'SELECT last_notified_at FROM alert_state WHERE tag_id = $1',
-      [tagId]
-    );
-    return rows[0] ? toIso(rows[0].last_notified_at) : null;
-  }
-  return (jsonAlerts && jsonAlerts[tagId]) || null;
-}
-
-async function setLastNotified(tagId, when = new Date()) {
-  if (pool) {
-    await pool.query(
-      `INSERT INTO alert_state (tag_id, last_notified_at)
-       VALUES ($1, $2)
-       ON CONFLICT (tag_id) DO UPDATE SET last_notified_at = EXCLUDED.last_notified_at`,
-      [tagId, when]
-    );
-    return;
-  }
-  jsonAlerts = jsonAlerts || {};
-  jsonAlerts[tagId] = (when instanceof Date ? when : new Date(when)).toISOString();
-  persistJsonAlerts();
-}
-
-async function listAlertStates() {
-  if (pool) {
-    const { rows } = await pool.query('SELECT tag_id, last_notified_at FROM alert_state');
-    const states = {};
-    for (const row of rows) states[row.tag_id] = toIso(row.last_notified_at);
-    return states;
-  }
-  return { ...(jsonAlerts || {}) };
-}
-
 async function closeStorage() {
   if (pool) {
     await pool.end();
@@ -360,9 +307,6 @@ module.exports = {
   saveScanEvent,
   listScanEvents,
   scanSummary,
-  getLastNotifiedAt,
-  setLastNotified,
-  listAlertStates,
   closeStorage,
   isPostgres
 };

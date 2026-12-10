@@ -33,8 +33,6 @@ Backend Express  <-----------------+
     +--> Neon Postgres (registros)
     |
     +--> Neon Object Storage (fotos y backups)
-    |
-    +--> Twilio (SMS opcional)
 
 Navegador
     |
@@ -42,7 +40,6 @@ Navegador
     +--> view.html  -> PIN -> /api/records, /api/backup, /api/scans
     +--> emergency.html -> /api/records/:tagId (público)
                        -> POST /api/scan (registro de escaneo)
-                       -> POST /api/notify/:tagId (aviso SMS a contactos)
 ```
 
 ## 3. Estructura del repositorio
@@ -96,8 +93,7 @@ Responsabilidades:
 - Exportar backups JSON.
 - Crear snapshots diarios en el bucket privado.
 - Registrar escaneos con IP, dispositivo y ubicación aproximada.
-- Avisar por SMS a los contactos de emergencia si el que escanea lo confirma.
-- Enviar SMS con Twilio si está configurado.
+- Permitir que quien escanea prepare un SMS desde su propio teléfono, con confirmación, aviso de posible costo y coordenadas GPS opcionales.
 
 Dependencias principales:
 
@@ -109,7 +105,6 @@ Dependencias principales:
 | `sharp` | Compresión y normalización de imágenes |
 | `multer` | Subida multipart de fotos |
 | `qrcode` | Generación de QR PNG |
-| `twilio` | SMS opcional |
 | `dotenv` | Lectura de `.env` en local |
 
 ### 4.2 Almacenamiento de registros
@@ -156,16 +151,11 @@ CREATE TABLE IF NOT EXISTS scan_events (
   user_agent TEXT
 );
 
-CREATE TABLE IF NOT EXISTS alert_state (
-  tag_id TEXT PRIMARY KEY,
-  last_notified_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
 ```
 
 - `scan_events` guarda cada escaneo (IP, ciudad/país, lat/long y user-agent).
-- `alert_state` guarda la última vez que se envió SMS por tag; el cooldown de 10 minutos sobrevive a reinicios.
 - Al iniciar se eliminan escaneos con más de 90 días.
-- En modo JSON se usan `backend/data/scans.json` y `backend/data/alerts.json`.
+- En modo JSON se usa `backend/data/scans.json`.
 
 ### 4.3 Object Storage
 
@@ -261,7 +251,9 @@ Flujo:
 1. La app lee el ID hexadecimal de la etiqueta NFC.
 2. Consulta `GET /api/records/:tagId` en el backend configurado.
 3. Muestra nombre, tipo y detalles.
-4. Ofrece enviar un SMS mediante `POST /api/notify/:tagId`.
+4. Ofrece abrir la app de SMS del teléfono con un mensaje prellenado (un envío por contacto) que incluye las coordenadas GPS si la persona las autoriza.
+
+> Nota: la app Android del repositorio es legacy y conserva una llamada al endpoint retirado `/api/notify/:tagId`; no fue actualizada en este cambio.
 
 Configuración actual:
 
@@ -354,7 +346,6 @@ Cambios respecto a versiones anteriores:
 | `POST` | `/api/scan` | No | Registra un escaneo (beacon de la página de emergencia) |
 | `GET` | `/api/scans` | Header `x-form-pin` | Historial y resumen de escaneos |
 | `GET` | `/api/scans/:tagId` | Header `x-form-pin` | Historial de un tag |
-| `POST` | `/api/notify/:tagId` | No | Envía SMS a Contacto 1 y 2 si Twilio está configurado |
 
 ### 6.2 `GET /health`
 
@@ -363,16 +354,11 @@ Respuesta:
 ```json
 {
   "status": "ok",
-  "storage": "postgres",
-  "sms": {
-    "configured": true,
-    "credentials": true,
-    "fromNumber": true
-  }
+  "storage": "postgres"
 }
 ```
 
-`storage` puede ser `postgres` o `json`. No consulta la base de datos. Los campos de `sms` son booleanos de diagnóstico (no exponen credenciales): `configured` es `true` solo si hay credenciales y `TWILIO_FROM_NUMBER`; `credentials` indica SID + token; `fromNumber` indica que existe el remitente.
+`storage` puede ser `postgres` o `json`. No consulta la base de datos.
 
 ### 6.3 `POST /api/verify-pin`
 
@@ -475,18 +461,7 @@ Headers aceptados:
 
 Respuesta: archivo JSON con todos los registros.
 
-### 6.10 `POST /api/notify/:tagId`
-
-- Lo llama el botón "Avisar al dueño" de `emergency.html`.
-- Busca el registro; `404` si no existe.
-- Si Twilio no está configurado, devuelve `503`.
-- Envía un SMS a **Contacto 1 y Contacto 2** (deduplicado). Si no hay teléfonos, devuelve `400`.
-- El mensaje incluye nombre, hora, ubicación aproximada del último escaneo y link de mapa.
-- Cooldown persistente de 10 minutos por `tagId` (tabla `alert_state`), por lo que sobrevive a reinicios. Durante el cooldown responde `429`.
-- No requiere autenticación.
-- `NOTIFY_DRY_RUN=true` permite probar el flujo sin enviar SMS reales (uso local).
-
-### 6.11 `POST /api/scan`
+### 6.10 `POST /api/scan`
 
 - Público. Lo llama `emergency.html` al cargar, mediante `navigator.sendBeacon`.
 - Body: `{ "tagId": "..." }`.
@@ -496,7 +471,7 @@ Respuesta: archivo JSON con todos los registros.
 - Guarda en `scan_events` y aplica un throttle de 5 segundos por `tagId` + IP.
 - Si la IP es privada/local, la ubicación queda vacía.
 
-### 6.12 `GET /api/scans`
+### 6.11 `GET /api/scans`
 
 - Requiere header `x-form-pin`.
 - Query opcional: `tagId`, `limit` (máximo 500).
@@ -516,13 +491,11 @@ Respuesta: archivo JSON con todos los registros.
         "userAgent": "..."
       }
     ],
-    "summary": { "04a1b2c3d4e5f6": { "count": 3, "lastScannedAt": "..." } },
-    "alerts": { "04a1b2c3d4e5f6": "2026-12-08T20:12:00.000Z" }
+    "summary": { "04a1b2c3d4e5f6": { "count": 3, "lastScannedAt": "..." } }
   }
   ```
-- `alerts` indica la última vez que se envió SMS por tag.
 
-### 6.13 `GET /api/scans/:tagId`
+### 6.12 `GET /api/scans/:tagId`
 
 - Requiere header `x-form-pin`.
 - Devuelve `{ "tagId": "...", "events": [...] }` con los escaneos de ese tag.
@@ -547,8 +520,9 @@ Respuesta: archivo JSON con todos los registros.
 3. El backend lee el registro público.
 4. Al cargar, la página registra el escaneo con `POST /api/scan`.
 5. Se muestran contactos, foto y datos médicos.
-6. El que escanea puede pulsar "Avisar al dueño" para enviar el SMS (Contacto 1 y 2).
-7. La página no permite editar ni listar otros registros.
+6. Quien escanea puede pulsar "Avisar al dueño": la página explica que el SMS sale desde su teléfono, puede tener costo y pedirá ubicación.
+7. Si confirma, se obtiene GPS (opcional) y se abre la app de Mensajes con texto prellenado y coordenadas; se envía un SMS por contacto.
+8. La página no permite editar ni listar otros registros.
 
 ### 7.3 Backup y restauración
 
@@ -577,11 +551,6 @@ Respuesta: archivo JSON con todos los registros.
 | `S3_BUCKET_PUBLIC` | No | Default: `nfc-emergency-public` |
 | `S3_BUCKET_BACKUPS` | No | Default: `nfc-emergency-backups` |
 | `PHOTO_PUBLIC_BASE_URL` | No | Override de la URL pública de fotos |
-| `TWILIO_ACCOUNT_SID` | No | SMS opcional |
-| `TWILIO_AUTH_TOKEN` | No | SMS opcional |
-| `TWILIO_FROM_NUMBER` | No | SMS opcional |
-| `NOTIFY_TIMEZONE` | No | Zona horaria del SMS (default `UTC`) |
-| `NOTIFY_DRY_RUN` | No | Solo local: simula el envío sin Twilio |
 | `DATA_DIR` | No | Directorio del fallback JSON |
 | `UPLOAD_DIR` | No | Directorio del fallback de fotos |
 
@@ -677,7 +646,7 @@ Riesgos y limitaciones:
 
 - No hay límite de intentos para adivinar el PIN.
 - No hay autenticación de usuarios ni roles.
-- `POST /api/notify/:tagId` no está autenticado; cualquiera que conozca el `tagId` puede intentar enviar SMS. Se mitiga con el cooldown de 10 minutos y el throttle de `/api/scan`, pero sigue existiendo costo potencial.
+- El aviso se prepara en el navegador de quien escanea y se envía desde su teléfono; el servidor no envía SMS ni guarda coordenadas GPS. El costo del SMS lo asume quien lo envía.
 - Los IDs cortos (`A001`) son fáciles de adivinar.
 - La foto y los datos de emergencia son accesibles a quien tenga la URL o el `tagId`.
 - No hay endpoint para eliminar registros.
@@ -702,7 +671,7 @@ Riesgos y limitaciones:
 ## 13. Mejoras recomendadas
 
 1. Usar IDs largos y aleatorios para todas las etiquetas reales.
-2. Agregar rate limiting al PIN y a `/api/notify/:tagId`.
+2. Agregar rate limiting al PIN y a `/api/scan`.
 3. Agregar endpoint de eliminación con auditoría y borrado de foto.
 4. Agregar pruebas automatizadas de API y flujos críticos.
 5. Agregar un sistema de migraciones de esquema.
@@ -711,5 +680,5 @@ Riesgos y limitaciones:
 8. Actualizar Node a 22 o superior.
 9. Documentar y automatizar la rotación de credenciales.
 10. Evaluar autenticación más fuerte para administradores.
-11. Evaluar Telegram o email como alternativa gratuita a SMS.
-12. Evaluar pedir GPS opcional al que escanea (requiere permiso del navegador).
+11. Evaluar un proveedor de SMS/email/WhatsApp del servidor cuando haya presupuesto (opt-in del dueño).
+12. Evaluar guardar coordenadas GPS en el historial solo con consentimiento explícito y modelo de pago definido.

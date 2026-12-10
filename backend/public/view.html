@@ -237,7 +237,6 @@ const translations = {
     scanUnknownLocation: 'Unknown',
     scanMap: 'Map',
     scanMapLink: 'Open map',
-    scanSms: 'Last SMS',
     noRecords: 'No records found.',
     photoNone: 'No photo available',
     tagId: 'Tag ID',
@@ -313,7 +312,6 @@ const translations = {
     scanUnknownLocation: 'Desconocida',
     scanMap: 'Mapa',
     scanMapLink: 'Ver mapa',
-    scanSms: 'Último SMS',
     noRecords: 'No se encontraron registros.',
     photoNone: 'No hay foto disponible',
     tagId: 'ID de etiqueta',
@@ -363,7 +361,6 @@ let currentLang = 'en';
 let allRecords = {};
 let scanEvents = [];
 let scanSummary = {};
-let scanAlerts = {};
 let lastScanByTag = {};
 
 function t(key) {
@@ -640,9 +637,6 @@ function buildCard(tagId, record) {
       mapRow.appendChild(mapValue);
       scansSection.appendChild(mapRow);
     }
-    if (scanAlerts[tagId]) {
-      addRow(scansSection, t('scanSms'), formatScanTime(scanAlerts[tagId]));
-    }
   }
   card.appendChild(scansSection);
 
@@ -698,7 +692,6 @@ function lockDashboard() {
   allRecords = {};
   scanEvents = [];
   scanSummary = {};
-  scanAlerts = {};
   lastScanByTag = {};
   document.getElementById('pinInput').value = '';
   document.getElementById('dashboard').classList.add('hidden');
@@ -736,7 +729,6 @@ async function loadScans() {
     const data = await response.json();
     scanEvents = Array.isArray(data.events) ? data.events : [];
     scanSummary = data.summary || {};
-    scanAlerts = data.alerts || {};
     lastScanByTag = {};
     scanEvents.forEach((event) => {
       if (event && event.tagId && !lastScanByTag[event.tagId]) {

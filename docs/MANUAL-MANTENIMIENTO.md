@@ -173,11 +173,6 @@ No usar datos reales en pruebas destructivas. Si se prueba contra producción, u
 
 | Variable | Uso |
 | --- | --- |
-| `TWILIO_ACCOUNT_SID` | SMS |
-| `TWILIO_AUTH_TOKEN` | SMS |
-| `TWILIO_FROM_NUMBER` | Remitente SMS |
-| `NOTIFY_TIMEZONE` | Zona horaria del SMS (default `UTC`) |
-| `NOTIFY_DRY_RUN` | Solo local: simula el envío sin Twilio |
 | `PHOTO_PUBLIC_BASE_URL` | CDN o URL pública alternativa |
 | `DATA_DIR` | Fallback JSON local |
 | `UPLOAD_DIR` | Fallback de fotos local |
@@ -383,7 +378,6 @@ En Render → Logs revisar:
 - `Backend listening on ... (postgres)`.
 - Errores de conexión a Postgres.
 - Errores de S3.
-- Errores de Twilio.
 - Reinicios inesperados.
 
 ### 11.3 Rollback
@@ -482,18 +476,11 @@ El QR interno no debe grabarse en la etiqueta NFC de emergencia; ese QR es para 
 - En `view.html`, cada tarjeta muestra: último escaneo, total de escaneos, ubicación aproximada, link de mapa y último SMS enviado.
 - El botón **"Avisar al dueño"** de `emergency.html` envía SMS a **Contacto 1 y Contacto 2**.
 - Cooldown: máximo un aviso cada 10 minutos por tag. El cooldown se guarda en la base de datos.
-- En Twilio *trial* hay que verificar los dos números destino; si no, ese envío falla.
 - La ubicación es **aproximada por IP** (no GPS) y puede quedar vacía en redes locales.
 - Los escaneos se conservan **90 días** y luego se eliminan al iniciar el backend.
-- Para probar sin enviar SMS reales en local: `NOTIFY_DRY_RUN=true`.
 
-Pasos para configurar Twilio en producción:
 
-1. En Render → Environment agregar `TWILIO_ACCOUNT_SID` (empieza con `AC`), `TWILIO_AUTH_TOKEN` y `TWILIO_FROM_NUMBER` (formato E.164, por ejemplo `+12025550123`). Usar exactamente esos nombres, sin comillas ni espacios.
-2. Opcional: definir `NOTIFY_TIMEZONE` (por ejemplo la zona horaria local).
-3. En Twilio, verificar los números de Contacto 1 y Contacto 2 si la cuenta es trial.
 4. Guardar y hacer **Manual Deploy**.
-5. Abrir `/health` y confirmar `"sms": { "configured": true, ... }`. Si `configured` es `false`, revisar cuál booleano falta (`credentials` o `fromNumber`).
 6. Escanear un tag, pulsar "Avisar al dueño" y confirmar que llegan los dos SMS.
 7. Verificar en `view.html` el escaneo y la hora del último SMS.
 
@@ -528,9 +515,9 @@ No cambiar el `tagId` de un registro existente sin actualizar la etiqueta físic
 | `too many connections` | Límite de conexiones o URL incorrecta | Usar la URL pooled; revisar `max: 3` |
 | `GET /api/records` devuelve `401` | PIN incorrecto en el header | Verificar `FORM_PIN` en Render y el valor ingresado |
 | `POST /api/upload` devuelve `401` | PIN incorrecto en el formulario | Verificar PIN |
-| `503 SMS is not configured` | Twilio no configurado (falta SID/token o remitente) | Revisar `/health` → `sms.credentials` y `sms.fromNumber`; configurar `TWILIO_*` en Render y redeployar |
 | `429 Please wait...` | Cooldown de SMS de 10 minutos | Esperar 10 minutos; el cooldown persiste tras reinicios |
-| "Avisar al dueño" no envía SMS | Falta configurar Twilio o el número no está verificado en trial | Configurar `TWILIO_*` y verificar los números |
+| "Avisar al dueño" no abre la app de SMS | El dispositivo no tiene app de SMS o el navegador bloqueó el enlace | Usar "Copiar mensaje" y pegarlo manualmente; probar en un teléfono real |
+| El SMS no incluye coordenadas | La persona negó el permiso de ubicación o el GPS falló | Pulsar "Reintentar ubicación" o enviar sin coordenadas |
 | `view.html` no muestra escaneos | `POST /api/scan` falló o no hay escaneos aún | Revisar logs y abrir `emergency.html` del tag |
 | `Only image files are allowed` | Archivo no es imagen | Usar JPG/PNG/WebP |
 | `File too large` | Foto mayor a 5 MB | Comprimir antes de subir |
@@ -578,7 +565,7 @@ No cambiar el `tagId` de un registro existente sin actualizar la etiqueta físic
   & 'C:\Program Files\Git\cmd\git.exe' status --short
   ```
 - Si una credencial se filtró:
-  1. Rotarla en Neon/Render/Twilio.
+   1. Rotarla en Neon/Render.
   2. Actualizar `.env` local y Render.
   3. Redeployar.
   4. Revisar logs y accesos.
@@ -597,7 +584,6 @@ Referencia al momento de esta documentación:
 
 - Neon Free: límites de almacenamiento, egress y horas de cómputo.
 - Render Free: 750 horas/mes y suspensión por inactividad.
-- Twilio: costo por SMS y requisitos de número. Cada aviso envía hasta **2 SMS** (Contacto 1 y 2).
 - `ipwho.is`: geolocalización aproximada por IP con límite gratuito; se usa caché por IP para reducir consultas.
 - Dominio/CDN: costo aparte si se agrega.
 
@@ -611,7 +597,6 @@ Usar una tabla simple en el repositorio o en el gestor de cambios:
 | --- | --- | --- | --- |
 | 2026-12-07 | Migración a Neon Postgres y Object Storage | Administrador | `/health`, registro, foto y backup verificados |
 | 2026-12-08 | Formulario: fecha con calendario, especie, sexo y vacunas por mascota; vistas muestran vacunas | Administrador | Commit `e4ae384`, producción con `/form.html` 77,676 B |
-| 2026-12-08 | Seguimiento de escaneos (historial en `view.html`) y aviso SMS a Contacto 1 y 2 con ubicación aproximada | Administrador | Prueba local con `NOTIFY_DRY_RUN`, cooldown 10 min y tablas `scan_events`/`alert_state` |
 |  |  |  |  |
 
 ## 20. Lista de verificación antes de cerrar un cambio
@@ -626,7 +611,6 @@ Usar una tabla simple en el repositorio o en el gestor de cambios:
 - [ ] Registro conocido carga.
 - [ ] Foto conocida responde `200`.
 - [ ] Un escaneo aparece en `view.html` con hora y ubicación aproximada.
-- [ ] El botón "Avisar al dueño" envía SMS a Contacto 1 y 2 (o responde `503` si Twilio no está configurado).
 - [ ] El cooldown de 10 minutos responde `429`.
 - [ ] QR interno y de emergencia funcionan.
 - [ ] Backup responde con token.

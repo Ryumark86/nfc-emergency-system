@@ -1,7 +1,6 @@
 require('dotenv').config();
 
 const express = require('express');
-const twilio = require('twilio');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -17,9 +16,6 @@ const {
   saveScanEvent,
   listScanEvents,
   scanSummary,
-  getLastNotifiedAt,
-  setLastNotified,
-  listAlertStates,
   isPostgres
 } = require('./storage');
 const { uploadPhoto, saveBackupSnapshot } = require('./object-storage');
@@ -33,9 +29,6 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(uploadDir));
 
-const twilioClient = process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN
-  ? twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN)
-  : null;
 const formPin = process.env.FORM_PIN;
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -45,7 +38,6 @@ const upload = multer({
     cb(null, true);
   }
 });
-const NOTIFY_COOLDOWN_MS = 10 * 60 * 1000;
 const SCAN_THROTTLE_MS = 5 * 1000;
 const scanHits = new Map();
 const geoCache = new Map();
@@ -141,48 +133,8 @@ async function lookupGeo(ip) {
   }
 }
 
-function recordRecipientPhones(record) {
-  const phones = [];
-  const add = (value) => {
-    const phone = String(value || '').trim();
-    if (phone && !phones.includes(phone)) phones.push(phone);
-  };
-  if (Array.isArray(record.emergencyContacts)) {
-    record.emergencyContacts.forEach((contact) => add(contact && contact.phone));
-  }
-  add(record.emergencyContact);
-  return phones;
-}
-
-function mapLink(req, scan) {
-  if (scan && typeof scan.latitude === 'number' && typeof scan.longitude === 'number') {
-    return `https://www.google.com/maps?q=${scan.latitude},${scan.longitude}`;
-  }
-  const place = [scan && scan.city, scan && scan.country].filter(Boolean).join(', ');
-  if (place) {
-    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place);
-  }
-  return publicBase(req);
-}
-
-function notifyTimestamp(date) {
-  try {
-    return date.toLocaleString('es', { timeZone: process.env.NOTIFY_TIMEZONE || 'UTC' });
-  } catch (err) {
-    return date.toISOString();
-  }
-}
-
 app.get('/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    storage: isPostgres() ? 'postgres' : 'json',
-    sms: {
-      configured: Boolean(twilioClient && process.env.TWILIO_FROM_NUMBER),
-      credentials: Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN),
-      fromNumber: Boolean(process.env.TWILIO_FROM_NUMBER)
-    }
-  });
+  res.json({ status: 'ok', storage: isPostgres() ? 'postgres' : 'json' });
 });
 
 app.post('/api/verify-pin', (req, res) => {
@@ -239,8 +191,7 @@ app.get('/api', (req, res) => {
       'POST /api/records',
       'POST /api/scan',
       'GET /api/scans (PIN header x-form-pin)',
-      'GET /api/scans/:tagId (PIN header x-form-pin)',
-      'POST /api/notify/:tagId'
+      'GET /api/scans/:tagId (PIN header x-form-pin)'
     ],
     storage: isPostgres() ? 'postgres' : 'json',
     formUrl: '/form.html',
@@ -323,8 +274,8 @@ app.get('/api/scans', asyncHandler(async (req, res) => {
   const tagId = req.query.tagId ? String(req.query.tagId) : null;
   const limit = Number(req.query.limit) || 200;
   const events = await listScanEvents({ tagId, limit });
-  const [summary, alerts] = await Promise.all([scanSummary(), listAlertStates()]);
-  res.json({ events, summary, alerts });
+  const summary = await scanSummary();
+  res.json({ events, summary });
 }));
 
 app.get('/api/scans/:tagId', asyncHandler(async (req, res) => {
@@ -341,59 +292,6 @@ app.get('/api/backup', asyncHandler(async (req, res) => {
   const date = new Date().toISOString().slice(0, 10);
   res.setHeader('Content-Disposition', `attachment; filename="nfc-records-backup-${date}.json"`);
   res.type('application/json').send(JSON.stringify(records, null, 2));
-}));
-
-app.post('/api/notify/:tagId', asyncHandler(async (req, res) => {
-  const tagId = req.params.tagId;
-  const record = await getRecord(tagId);
-  if (!record) return res.status(404).json({ error: 'Record not found' });
-
-  const lastNotified = await getLastNotifiedAt(tagId);
-  if (lastNotified && Date.now() - new Date(lastNotified).getTime() < NOTIFY_COOLDOWN_MS) {
-    return res.status(429).json({ error: 'Please wait before sending another alert' });
-  }
-
-  const phones = recordRecipientPhones(record);
-  if (!phones.length) return res.status(400).json({ error: 'No emergency contacts with a phone number' });
-
-  const dryRun = process.env.NOTIFY_DRY_RUN === 'true';
-  if (!dryRun && (!twilioClient || !process.env.TWILIO_FROM_NUMBER)) {
-    return res.status(503).json({ error: 'SMS is not configured' });
-  }
-
-  const [latestScan] = await listScanEvents({ tagId, limit: 1 });
-  const location = latestScan
-    ? [latestScan.city, latestScan.region, latestScan.country].filter(Boolean).join(', ')
-    : '';
-  const when = new Date();
-  const body = [
-    `NFC Emergencia: ${record.name} (${record.type === 'pet' ? 'mascota' : 'persona'}) fue escaneado.`,
-    `Hora: ${notifyTimestamp(when)}`,
-    location ? `Ubicacion aprox: ${location}` : 'Ubicacion: no disponible',
-    `Mapa: ${mapLink(req, latestScan)}`
-  ].join('\n');
-
-  let delivered = 0;
-  let failed = 0;
-  if (dryRun) {
-    delivered = phones.length;
-    console.log('[notify dry-run]', tagId, phones.length, 'contacts:', body.replace(/\n/g, ' | '));
-  } else {
-    for (const to of phones) {
-      try {
-        await twilioClient.messages.create({ body, from: process.env.TWILIO_FROM_NUMBER, to });
-        delivered += 1;
-      } catch (err) {
-        failed += 1;
-        console.error('SMS to ...' + String(to).slice(-4), 'failed:', err.message);
-      }
-    }
-  }
-
-  if (!delivered) return res.status(502).json({ error: 'SMS delivery failed' });
-
-  await setLastNotified(tagId, when);
-  res.json({ status: 'sent', delivered, failed });
 }));
 
 app.use((err, req, res, next) => {
