@@ -4,6 +4,8 @@ NFC emergency records with two QR codes per record:
 - **Internal QR:** `/view.html?tagId=YOUR_TAG_ID` (PIN-protected viewer).
 - **Emergency QR:** `/emergency.html?tagId=YOUR_TAG_ID` (public read-only single record).
 
+The self-service form calculates and displays **Age** from the date of birth (also shown in the viewer and emergency page); age is not stored in the database.
+
 ## Documentación
 
 - [Programación y arquitectura](docs/PROGRAMACION.md)

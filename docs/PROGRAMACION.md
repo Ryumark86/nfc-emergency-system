@@ -210,7 +210,7 @@ Archivos: `backend/public/form.html`, `view.html`, `emergency.html`.
 - Sube la foto mediante `/api/upload` (input o arrastrar y soltar).
 - Genera y muestra los dos QR después de guardar.
 - Incluye textos en inglés y español.
-- Persona y mascota usan `<input type="date">` para la fecha de nacimiento; se guarda como `DD-MM-YYYY`.
+- Persona y mascota usan `<input type="date">` para la fecha de nacimiento; se guarda como `DD-MM-YYYY`. El formulario muestra un campo **Edad** calculado automáticamente (años/meses) junto a la fecha; si no hay fecha muestra `—`.
 - Mascota:
   - Especie como lista: `Dog`, `Cat`, `Bird` u `Other`; si es `Other` se guarda el texto libre de "Especificar".
   - Sexo como lista: `Male` o `Female`.
@@ -230,6 +230,7 @@ Archivos: `backend/public/form.html`, `view.html`, `emergency.html`.
 - Permite abrir un registro para edición.
 - Muestra los QR de cada registro.
 - Muestra `vaccinations` como `Vacuna: fecha` y traduce `Dog`/`Cat`/`Bird`/`Other` en el campo `species`.
+- Muestra la edad calculada debajo de `dateOfBirth`.
 
 #### `emergency.html`
 
@@ -241,6 +242,7 @@ Archivos: `backend/public/form.html`, `view.html`, `emergency.html`.
 - Tiene `meta robots noindex`.
 - Muestra contactos con enlaces `tel:`.
 - Muestra `vaccinations` como `Vacuna: fecha` y traduce `Dog`/`Cat`/`Bird`/`Other` en el campo `species`.
+- Muestra la edad calculada debajo de `dateOfBirth`.
 
 ### 4.5 App Android
 

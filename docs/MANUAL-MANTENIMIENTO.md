@@ -469,20 +469,20 @@ El QR interno no debe grabarse en la etiqueta NFC de emergencia; ese QR es para 
   5. Usar la "×" para quitar una fila.
 - Se guarda como `vaccinations: [{ name, date }]` y se muestra en `emergency.html`/`view.html` como "Vacuna: fecha".
 - La mascota ya no pide propietario, teléfono del propietario ni contacto alterno; el contacto de emergencia sigue en su propia sección.
+- Fecha de nacimiento (persona y mascota): el formulario muestra la **Edad** calculada automáticamente (años/meses). Si no hay fecha, muestra `—`. `view.html` y `emergency.html` muestran la edad debajo de la fecha.
 
-### 13.2 Escaneos y aviso por SMS
+### 13.2 Escaneos y aviso desde el teléfono
 
-- Cada apertura de `emergency.html` registra un escaneo con fecha, IP, dispositivo y ciudad/país aproximado.
-- En `view.html`, cada tarjeta muestra: último escaneo, total de escaneos, ubicación aproximada, link de mapa y último SMS enviado.
-- El botón **"Avisar al dueño"** de `emergency.html` envía SMS a **Contacto 1 y Contacto 2**.
-- Cooldown: máximo un aviso cada 10 minutos por tag. El cooldown se guarda en la base de datos.
-- La ubicación es **aproximada por IP** (no GPS) y puede quedar vacía en redes locales.
+- Cada apertura de `emergency.html` registra un escaneo con fecha, IP, dispositivo y ciudad/país aproximado (por IP).
+- En `view.html`, cada tarjeta muestra: último escaneo, total de escaneos, ubicación aproximada y link de mapa.
+- El botón **"Avisar al dueño"** de `emergency.html` NO envía SMS desde el servidor. Prepara el mensaje en el navegador de quien escanea y abre la app de Mensajes de su propio teléfono.
+- Antes de abrir la app, la página pide confirmación e informa que el SMS puede tener costo según el operador y que el contacto verá el número de quien envía.
+- Si la persona acepta, se solicita ubicación GPS del dispositivo; si la autoriza, el mensaje incluye coordenadas y un link de Google Maps. Si la niega o falla, puede enviar sin coordenadas.
+- Se genera **un botón por contacto** (Contacto 1 y Contacto 2), para evitar problemas con múltiples destinatarios en iOS/Android.
+- El mensaje va en español e incluye nombre/tag, ubicación (si hay), hora y pedido de contacto.
+- Los teléfonos se normalizan en el navegador (ej. `3174465247` -> `+573174465247` cuando aplica); el formulario no exige código de país.
+- No se guardan coordenadas GPS en el servidor ni en `scan_events`; solo se guarda la ubicación aproximada por IP del escaneo.
 - Los escaneos se conservan **90 días** y luego se eliminan al iniciar el backend.
-
-
-4. Guardar y hacer **Manual Deploy**.
-6. Escanear un tag, pulsar "Avisar al dueño" y confirmar que llegan los dos SMS.
-7. Verificar en `view.html` el escaneo y la hora del último SMS.
 
 ## 14. Rotación de IDs cortos
 
@@ -515,9 +515,9 @@ No cambiar el `tagId` de un registro existente sin actualizar la etiqueta físic
 | `too many connections` | Límite de conexiones o URL incorrecta | Usar la URL pooled; revisar `max: 3` |
 | `GET /api/records` devuelve `401` | PIN incorrecto en el header | Verificar `FORM_PIN` en Render y el valor ingresado |
 | `POST /api/upload` devuelve `401` | PIN incorrecto en el formulario | Verificar PIN |
-| `429 Please wait...` | Cooldown de SMS de 10 minutos | Esperar 10 minutos; el cooldown persiste tras reinicios |
 | "Avisar al dueño" no abre la app de SMS | El dispositivo no tiene app de SMS o el navegador bloqueó el enlace | Usar "Copiar mensaje" y pegarlo manualmente; probar en un teléfono real |
 | El SMS no incluye coordenadas | La persona negó el permiso de ubicación o el GPS falló | Pulsar "Reintentar ubicación" o enviar sin coordenadas |
+| No aparece la edad | El registro no tiene fecha de nacimiento o el navegador tiene el formulario en caché | Revisar que `dateOfBirth` tenga fecha; recargar con `Ctrl+F5` |
 | `view.html` no muestra escaneos | `POST /api/scan` falló o no hay escaneos aún | Revisar logs y abrir `emergency.html` del tag |
 | `Only image files are allowed` | Archivo no es imagen | Usar JPG/PNG/WebP |
 | `File too large` | Foto mayor a 5 MB | Comprimir antes de subir |
@@ -597,7 +597,8 @@ Usar una tabla simple en el repositorio o en el gestor de cambios:
 | --- | --- | --- | --- |
 | 2026-12-07 | Migración a Neon Postgres y Object Storage | Administrador | `/health`, registro, foto y backup verificados |
 | 2026-12-08 | Formulario: fecha con calendario, especie, sexo y vacunas por mascota; vistas muestran vacunas | Administrador | Commit `e4ae384`, producción con `/form.html` 77,676 B |
-|  |  |  |  |
+| 2026-12-10 | Aviso por SMS desde el teléfono de quien escanea (sin Twilio): confirmación de costo, GPS opcional y un SMS por contacto; se retiró `/api/notify` y la tabla `alert_state` | Administrador | Build local OK, `/health` sin `sms`, tabla `alert_state` eliminada |
+| 2026-12-10 | Edad calculada desde la fecha de nacimiento: campo **Edad** en el formulario y fila de edad en `view.html`/`emergency.html` | Administrador | Commits `aa0445d` y `080f179`, cálculo y DOM verificados en local |
 
 ## 20. Lista de verificación antes de cerrar un cambio
 
@@ -611,7 +612,8 @@ Usar una tabla simple en el repositorio o en el gestor de cambios:
 - [ ] Registro conocido carga.
 - [ ] Foto conocida responde `200`.
 - [ ] Un escaneo aparece en `view.html` con hora y ubicación aproximada.
-- [ ] El cooldown de 10 minutos responde `429`.
+- [ ] "Avisar al dueño" muestra confirmación, pide ubicación y abre la app de SMS (un botón por contacto).
+- [ ] El formulario muestra la **Edad** y `view.html`/`emergency.html` muestran la edad calculada.
 - [ ] QR interno y de emergencia funcionan.
 - [ ] Backup responde con token.
 - [ ] Logs sin errores nuevos.
